@@ -1,0 +1,35 @@
+{
+  "name": "@poros/engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The Poros simulation engine: case schema, units, sampling, correlation, statistics, sensitivity and benchmarks.",
+  "type": "module",
+  "sideEffects": [
+    "./src/worker.ts"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./worker": "./src/worker.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "timing": "vitest run --config vitest.timing.config.ts",
+    "typecheck": "tsc --noEmit",
+    "benchmarks": "vitest run test/benchmark.test.ts --reporter verbose"
+  },
+  "dependencies": {
+    "@stdlib/stats-base-dists-beta-cdf": "^0.2.3",
+    "@stdlib/stats-base-dists-beta-pdf": "^0.3.1",
+    "@stdlib/stats-base-dists-beta-quantile": "^0.2.3",
+    "@stdlib/stats-base-dists-normal-cdf": "^0.3.1",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "@stdlib/stats-base-dists-normal-quantile": "^0.3.1",
+    "@types/node": "^22.0.0",
+    "@vitest/coverage-v8": "^3.2.7",
+    "typescript": "^5.9.3",
+    "vitest": "^3.2.7"
+  }
+}
