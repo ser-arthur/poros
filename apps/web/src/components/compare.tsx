@@ -19,10 +19,22 @@ import {
 } from "@poros/engine";
 import { SERIES, caseDifferences, comparable, p50Shift, sentence, signedShare, summaryLine, type Comparable } from "@/lib/compare";
 import { workerRunner } from "@/lib/runner";
-import { SAVED_LIMIT, addScenario, caseKey, readCurrent, readScenarios, removeScenario, saveMessage, writeScenarios, type Scenario } from "@/lib/scenarios";
+import {
+  SAVED_LIMIT,
+  addScenario,
+  caseKey,
+  readCurrent,
+  readScenarios,
+  removeScenario,
+  saveMessage,
+  saveTone,
+  writeScenarios,
+  type Scenario,
+} from "@/lib/scenarios";
 import { hashFor } from "@/lib/share";
 import { ChartFigure, ExportContext, Tooltip, localPoint, percentTick, tick } from "./charts/frame";
 import { Close, External, Spinner, Upload } from "./icons";
+import { Toast, type ToastMessage } from "./messages";
 
 type Entry = { id: string; slot: number; name: string; case: Case; key: string; current: boolean };
 type Outcome = RunResult | RunFailure | "running" | "waiting";
@@ -33,7 +45,7 @@ export function Compare() {
   const [current, setCurrent] = useState<Case | null>(null);
   const [saved, setSaved] = useState<Scenario[]>([]);
   const [outcomes, setOutcomes] = useState<Record<string, Outcome>>({});
-  const [message, setMessage] = useState<string | null>(null);
+  const [message, setMessage] = useState<ToastMessage | null>(null);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -119,11 +131,11 @@ export function Compare() {
     try {
       parsed = parseCase(JSON.parse(await chosen.text()));
     } catch {
-      setMessage(`${chosen.name} is not a Poros case file.`);
+      setMessage({ text: `${chosen.name} is not a Poros case file.`, tone: "error" });
       return;
     }
     if (!parsed.ok) {
-      setMessage(`${chosen.name} could not be read: ${parsed.error.message}`);
+      setMessage({ text: `${chosen.name} could not be read: ${parsed.error.message}`, tone: "error" });
       return;
     }
     const outcome = addScenario(saved, parsed.case);
@@ -131,7 +143,7 @@ export function Compare() {
       writeScenarios(outcome.list);
       setSaved(outcome.list);
     }
-    setMessage(saveMessage(outcome));
+    setMessage({ text: saveMessage(outcome), tone: saveTone(outcome) });
   };
 
   const savedCount = entries.filter((entry) => !entry.current).length;
@@ -272,11 +284,7 @@ export function Compare() {
         </div>
       )}
 
-      {message && (
-        <div className="toast" role="status">
-          {message}
-        </div>
-      )}
+      {message && <Toast message={message} />}
     </main>
   );
 }

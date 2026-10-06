@@ -36,6 +36,8 @@
   --settings: #141414;
   --settings-line: #2e2e2e;
   --banner: #141414;
+  --grain: #6b6a64;
+  --water: #5e6b7d;
   --grid: rgba(255, 255, 255, 0.08);
   --axis: rgba(255, 255, 255, 0.28);
   --band: rgba(255, 255, 255, 0.22);
@@ -81,6 +83,8 @@
   --settings: #ebe9e2;
   --settings-line: #cfccc3;
   --banner: #ebe9e2;
+  --grain: #c6c3ba;
+  --water: #7d8a9c;
   --grid: rgba(20, 20, 19, 0.08);
   --axis: rgba(20, 20, 19, 0.36);
   --band: rgba(20, 20, 19, 0.16);
@@ -502,6 +506,10 @@
     align-items: flex-start;
     gap: 7px;
     color: var(--ink-3);
+  }
+
+  .message.note > svg {
+    color: var(--tone, var(--ink-3));
   }
 
   .message > svg {
@@ -945,6 +953,8 @@
     --method: #5b45c9;
     --method-ground: #e7e4ee;
     --method-line: #b9afe2;
+    --grain: #c6c3ba;
+    --water: #7d8a9c;
   }
 
   .no-print,

@@ -87,6 +87,12 @@ export function writeCurrent(c: Case, storage: Store | null = store()): boolean 
   return write(CURRENT_KEY, c, storage);
 }
 
+export type SaveTone = "good" | "info" | "warning";
+
+export function saveTone(outcome: SaveOutcome): SaveTone {
+  return outcome.kind === "saved" ? "good" : outcome.kind === "duplicate" ? "info" : "warning";
+}
+
 export function saveMessage(outcome: SaveOutcome): string {
   switch (outcome.kind) {
     case "saved": {

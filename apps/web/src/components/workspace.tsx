@@ -5,7 +5,7 @@ import { DEMO_CASE, validateCase, type Case } from "@poros/engine";
 import { caseReducer } from "@/lib/case-state";
 import { caseFileName, caseJson, download, runsCsvParts, runsFileName } from "@/lib/export";
 import { workerRunner } from "@/lib/runner";
-import { addScenario, readScenarios, saveMessage, writeCurrent, writeScenarios } from "@/lib/scenarios";
+import { addScenario, readScenarios, saveMessage, saveTone, writeCurrent, writeScenarios } from "@/lib/scenarios";
 import { provenanceLines } from "@/lib/labels";
 import { caseFromHash, hashFor, shareUrl } from "@/lib/share";
 import { useEngine } from "@/lib/use-engine";
@@ -13,7 +13,7 @@ import { CaseBar, type Status } from "./case-bar";
 import { Drawer } from "./drawer";
 import { ChevronRight } from "./icons";
 import { InputsPanel } from "./inputs-panel";
-import { WarningBox } from "./messages";
+import { ErrorBox, Toast, type ToastMessage } from "./messages";
 import { Results, type ResultsNotice } from "./results";
 import { useTheme } from "./site-shell";
 
@@ -24,7 +24,7 @@ export function Workspace() {
   const { theme } = useTheme();
   const [drawer, setDrawer] = useState(false);
   const [drawerFocus, setDrawerFocus] = useState<string | undefined>(undefined);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
   const [fallbackLink, setFallbackLink] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const initial = useRef<Case>(DEMO_CASE);
@@ -71,7 +71,7 @@ export function Workspace() {
     window.history.replaceState(null, "", hashFor(value));
     try {
       await navigator.clipboard.writeText(link);
-      setToast("Link copied");
+      setToast({ text: "Link copied", tone: "good" });
     } catch {
       setFallbackLink(link);
     }
@@ -80,10 +80,10 @@ export function Workspace() {
   const save = () => {
     const outcome = addScenario(readScenarios(), value);
     if (outcome.kind === "saved" && !writeScenarios(outcome.list)) {
-      setToast("This browser is not keeping saved cases, so Compare cannot hold them.");
+      setToast({ text: "This browser is not keeping saved cases, so Compare cannot hold them.", tone: "warning" });
       return;
     }
-    setToast(saveMessage(outcome));
+    setToast({ text: saveMessage(outcome), tone: saveTone(outcome) });
   };
 
   const exportFile = async (kind: "case" | "runs" | "report") => {
@@ -156,13 +156,7 @@ export function Workspace() {
 
   return (
     <div className="flex flex-1 flex-col">
-      {linkError && (
-        <WarningBox
-          className="mx-4 mt-4 sm:mx-8"
-          role="alert"
-          lines={[{ text: `This link could not be read (${linkError}). Showing the demo case instead.` }]}
-        />
-      )}
+      {linkError && <ErrorBox className="mx-4 mt-4 sm:mx-8" lines={[{ text: `This link could not be read (${linkError}). Showing the demo case instead.` }]} />}
       <CaseBar
         value={value}
         dispatch={dispatch}
@@ -223,11 +217,7 @@ export function Workspace() {
           <div data-panel-inputs>{panel}</div>
         </Drawer>
       )}
-      {toast && (
-        <div className="toast" role="status">
-          {toast}
-        </div>
-      )}
+      {toast && <Toast message={toast} />}
       {fallbackLink && (
         <Drawer onClose={() => setFallbackLink(null)} title="Share this case">
           <p className="m-0 text-[13px] text-ink-2">Copying is blocked in this browser. Select the link and copy it yourself.</p>

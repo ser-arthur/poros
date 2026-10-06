@@ -10,6 +10,7 @@ export type MenuOption<T extends string> = {
   disabled?: boolean;
   note?: string;
   group?: string;
+  icon?: ReactNode;
 };
 
 export function useDismiss(open: boolean, close: () => void, refs: React.RefObject<HTMLElement | null>[]) {
@@ -140,9 +141,12 @@ export function MenuButton<T extends string>({ value, options, onSelect, ariaLab
                     button.current?.focus();
                   }}
                 >
-                  <span>
-                    {option.label}
-                    {option.note && <span className="block text-[11.5px] text-ink-3">{option.note}</span>}
+                  <span className={option.icon ? "inline-flex items-center gap-2.5" : undefined}>
+                    {option.icon}
+                    <span>
+                      {option.label}
+                      {option.note && <span className="block text-[11.5px] text-ink-3">{option.note}</span>}
+                    </span>
                   </span>
                   {option.detail && <span className="unit">{option.detail}</span>}
                 </button>

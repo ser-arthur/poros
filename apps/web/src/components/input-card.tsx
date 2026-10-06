@@ -19,12 +19,15 @@ import { DIST_LABELS, choicesFor, fieldMessages, fieldValue, fieldsOf, formOf, u
 import { INPUT_NOTES } from "@/lib/explainers";
 import { quantityText, unitLabel } from "@/lib/labels";
 import { Explainer, InfoButton } from "./explainer";
-import { Close, Info } from "./icons";
+import { Close } from "./icons";
+import { DistributionMark, Droplet, NetToGrossMark, PorosityMark, SaturationMark } from "./marks";
 import { ErrorBox, Note, WarningBox } from "./messages";
 import { MenuButton } from "./menu";
 import { NumberField } from "./number-field";
 
 export const SHOW_EFFECTIVE_ABOVE = 0.001;
+
+const FRACTIONS: readonly CorrelatableKey[] = ["ntg", "porosity", "sw"];
 
 type InputCardProps = {
   k: CorrelatableKey;
@@ -43,11 +46,13 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
   const warnings = messages.filter((message) => message.severity === "warning");
   const unattached = errors.filter((message) => !fields.some((field) => message.field === `inputs.${k}.dist.${field}`));
   const name = INPUT_NAMES[k];
+  const p50 = prepared && FRACTIONS.includes(k) ? convert(prepared.effective.p50, input.unit, "fraction") : undefined;
 
   return (
     <section className="card" aria-labelledby={`${id}-title`} data-input={k}>
       <div className="card-head">
         <div className="flex min-w-0 items-center gap-1">
+          <FractionMark k={k} value={p50} />
           <h3 id={`${id}-title`} className="m-0 truncate text-[14px] font-medium">
             {name}
           </h3>
@@ -76,11 +81,13 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
             options={choicesFor(k, input).map((choice) => ({
               value: choice.type,
               label: DIST_LABELS[choice.type],
+              icon: <DistributionMark type={choice.type} />,
               disabled: !choice.available,
               note: choice.available ? undefined : "Needs a range with both ends",
             }))}
             onSelect={(dist) => dispatch({ type: "distribution", key: k, dist })}
           >
+            <DistributionMark type={input.dist.type} />
             {DIST_LABELS[input.dist.type]}
           </MenuButton>
           {onRemove && (
@@ -99,10 +106,14 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
         <ErrorBox lines={errors.map((message) => ({ text: message.text }))} name={name} />
         <Preview k={k} input={input} prepared={unattached.length === 0 && errors.length === 0 ? prepared : undefined} />
         {k === "density" && prepared && <ApiNote input={input} prepared={prepared} />}
-        {k === "sw" && <Note>Oil saturation is calculated as 1 − Sw.</Note>}
+        {k === "sw" && (
+          <Note tone="oil" icon={<SaturationMark value={p50} size={15} />}>
+            Oil saturation is calculated as 1 − Sw.
+          </Note>
+        )}
         {k === "boi" && (
-          <p className="message note">
-            <Info />
+          <p className="message note" data-tone="oil" style={{ ["--tone" as string]: "var(--data)" }}>
+            <Droplet />
             <span>Held at 1.00 or above: oil cannot expand on its way to surface.</span>
             <Explainer term="limits" align="right" />
           </p>
@@ -231,9 +242,17 @@ function ApiNote({ input, prepared }: { input: Input; prepared: PreparedInput })
   const api = (value: number) => apiGravity(convert(value, input.unit, "kg/m3"));
   const { p90, p50, p10 } = prepared.effective;
   return (
-    <Note>
+    <Note tone="oil" icon={<Droplet />}>
       About <span className="num text-ink-2">{formatNumber(api(p50))} °API</span> at the P50 density (<span className="num">{formatNumber(api(p10))}</span> to{" "}
       <span className="num">{formatNumber(api(p90))}</span> °API from P10 to P90).
     </Note>
   );
+}
+
+function FractionMark({ k, value }: { k: CorrelatableKey; value: number | undefined }) {
+  const muted = value === undefined ? { opacity: 0.4 } : undefined;
+  if (k === "ntg") return <NetToGrossMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
+  if (k === "porosity") return <PorosityMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
+  if (k === "sw") return <SaturationMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
+  return null;
 }

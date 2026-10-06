@@ -10,6 +10,7 @@ import { ContributionChart, SpiderChart, TornadoChart } from "./charts/sensitivi
 import { InputDistributions, ScatterChart } from "./charts/inputs";
 import { ConvergenceChart } from "./charts/convergence";
 import { ExportContext, tick, useWidth } from "./charts/frame";
+import { TAB_MARKS } from "./marks";
 import type { ExportMeta } from "@/lib/chart-export";
 
 export type ResultsNotice = { tone: "stale" | "invalid" | "running"; text: string } | null;
@@ -76,7 +77,9 @@ export function Results({
             aria-controls={`${id}-${entry.id}`}
             tabIndex={tab === entry.id ? 0 : -1}
             onClick={() => setTab(entry.id)}
+            className="inline-flex items-center gap-2"
           >
+            <TabMark id={entry.id} />
             {entry.label}
           </button>
         ))}
@@ -122,6 +125,11 @@ export function Results({
       </ExportContext.Provider>
     </section>
   );
+}
+
+function TabMark({ id }: { id: TabId }) {
+  const Mark = TAB_MARKS[id];
+  return <Mark />;
 }
 
 export function Notice({ notice, onRun, onShowErrors }: { notice: NonNullable<ResultsNotice>; onRun?: () => void; onShowErrors?: () => void }) {
@@ -186,7 +194,7 @@ function SettledStatus({ result }: { result: RunResult }) {
   }
   return (
     <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-2" data-settled="false">
-      <Alert style={{ color: "var(--high)" }} />
+      <Alert style={{ color: "var(--method)" }} />
       Not settled: widest interval ±{formatPercent(settled.widest)}.
       {settled.suggestedRuns !== null && ` About ${formatCount(settled.suggestedRuns)} runs would settle it.`}
     </span>

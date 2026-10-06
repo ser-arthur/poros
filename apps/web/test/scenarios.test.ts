@@ -8,6 +8,7 @@ import {
   readScenarios,
   removeScenario,
   saveMessage,
+  saveTone,
   writeCurrent,
   writeScenarios,
   type Scenario,
@@ -109,5 +110,19 @@ describe("saved scenarios", () => {
     expect(saveMessage(three)).toBe("Saved to Compare. All three places are now used.");
     expect(saveMessage(addScenario(three.list, variant(3)))).toBe("Compare already holds this exact case.");
     expect(saveMessage(addScenario(three.list, variant(4)))).toBe("Compare holds three saved cases. Remove one there first.");
+  });
+});
+
+describe("save toasts", () => {
+  it("say how the save went with a tone to match", () => {
+    const first = addScenario([], DEMO_CASE);
+    expect(saveTone(first)).toBe("good");
+    if (first.kind !== "saved") throw new Error("expected a save");
+    expect(saveTone(addScenario(first.list, DEMO_CASE))).toBe("info");
+    const full = [1, 2, 3].reduce<ReturnType<typeof readScenarios>>((list, seed) => {
+      const outcome = addScenario(list, { ...DEMO_CASE, simulation: { ...DEMO_CASE.simulation, seed } });
+      return outcome.kind === "saved" ? outcome.list : list;
+    }, []);
+    expect(saveTone(addScenario(full, { ...DEMO_CASE, simulation: { ...DEMO_CASE.simulation, seed: 9 } }))).toBe("warning");
   });
 });

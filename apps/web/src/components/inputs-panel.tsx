@@ -17,8 +17,9 @@ import { pairName, SHORT_NAMES } from "@/lib/labels";
 import { countText, fieldText, signed } from "@/lib/number";
 import { LIVE_RUN_LIMIT } from "@/lib/use-engine";
 import { Explainer, TermText } from "./explainer";
-import { Check, Close, Plus, SAMPLING_MARKS } from "./icons";
+import { Check, Close, Info, LatinHypercubeMark, Plus, SAMPLING_MARKS } from "./icons";
 import { InputCard } from "./input-card";
+import { CorrelationMark } from "./marks";
 import { ErrorBox, Note, WarningBox } from "./messages";
 import { NumberField } from "./number-field";
 
@@ -134,6 +135,7 @@ function CorrelationsCard({
         return (
           <div key={`${pair.a}-${pair.b}-${index}`} className="flex flex-col gap-1.5 border-b border-line-1 px-3.5 py-2">
             <div className="flex items-center justify-between gap-3">
+              <CorrelationMark rho={pair.spearman} className="shrink-0 text-ink-2" />
               <label htmlFor={`${id}-${index}`} className="min-w-0 flex-1">
                 {pairName(pair.a, pair.b)}
                 {reached && (
@@ -219,7 +221,10 @@ function CorrelationsCard({
                   These correlations can coexist
                 </>
               ) : (
-                <span className="text-ink-3">No correlations: every input is sampled independently.</span>
+                <span className="inline-flex items-start gap-1.5 text-ink-3">
+                  <Info style={{ flex: "none", marginTop: 1 }} />
+                  No correlations: every input is sampled independently.
+                </span>
               )}
             </span>
           ) : (
@@ -316,8 +321,13 @@ function SimulationCard({ value, messages, dispatch }: { value: Case; messages: 
             );
           })}
         </div>
-        <TermText term="lhs" />
-        {runs > LIVE_RUN_LIMIT && Number.isFinite(runs) && <Note>Above {countText(LIVE_RUN_LIMIT)} runs, results update when you press Run.</Note>}
+        <div className="message note" data-tone="simulation" style={{ ["--tone" as string]: "var(--method)" }}>
+          <LatinHypercubeMark size={14} />
+          <TermText term="lhs" />
+        </div>
+        {runs > LIVE_RUN_LIMIT && Number.isFinite(runs) && (
+          <Note tone="simulation">Above {countText(LIVE_RUN_LIMIT)} runs, results update when you press Run.</Note>
+        )}
         <ErrorBox lines={other.filter((message) => message.severity === "error").map((message) => ({ text: message.text }))} />
         <WarningBox lines={other.filter((message) => message.severity === "warning").map((message) => ({ text: message.text }))} />
       </div>

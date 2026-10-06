@@ -45,8 +45,10 @@ test("a saved case sits beside the current one in Compare", async ({ page }) => 
   await settled(page);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".toast")).toHaveText("Saved to Compare. Two places left.");
+  await expect(page.locator(".toast")).toHaveAttribute("data-tone", "good");
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".toast")).toHaveText("Compare already holds this exact case.");
+  await expect(page.locator(".toast")).toHaveAttribute("data-tone", "info");
   await page.getByRole("radio", { name: "Monte Carlo" }).first().click();
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
   await page.waitForTimeout(600);
@@ -72,6 +74,7 @@ test("a case file adds a scenario and a broken one is refused", async ({ page })
   await expect(page.locator("[data-compare-table] tbody tr").nth(1).locator("td").last()).toHaveText("Runs and seed", { timeout: 60_000 });
   await input.setInputFiles({ name: "broken.json", mimeType: "application/json", buffer: Buffer.from('{"schema": 1}') });
   await expect(page.locator(".toast")).toContainText("broken.json could not be read");
+  await expect(page.locator(".toast")).toHaveAttribute("data-tone", "error");
 });
 
 test("all ten benchmarks run live and return their expected verdicts", async ({ page }) => {

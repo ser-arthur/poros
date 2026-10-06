@@ -20,6 +20,9 @@ test("opens on the demo case and shows its percentiles to three significant figu
   await expect(page.locator("[data-results=hero] [data-unit]")).toHaveText("MMSTB");
   await expect(page.locator("[data-settled=true]")).toBeVisible();
   await expect(page.locator("[data-provenance]")).toContainText("200,000 runs, seed 3, Latin Hypercube, engine 0.3.0");
+  await expect(page.getByRole("tab").locator("svg")).toHaveCount(4);
+  await expect(page.locator("aside .card-head").locator("svg[data-mark=ntg], svg[data-mark=porosity], svg[data-mark=sw]")).toHaveCount(3);
+  await expect(page.locator("aside .card-head button svg[data-mark]")).toHaveCount(6);
 });
 
 test("a blocking error disables Run and Share and keeps the last valid results", async ({ page }) => {
@@ -84,6 +87,7 @@ test("a share link reopens the same case with identical results", async ({ page,
   const before = await page.locator("[data-results=hero]").innerText();
   await page.getByRole("button", { name: "Share" }).click();
   await expect(page.locator(".toast")).toHaveText("Link copied");
+  await expect(page.locator(".toast")).toHaveAttribute("data-tone", "good");
   const link = await page.evaluate(() => navigator.clipboard.readText());
   expect(link).toMatch(/\/#c1\./);
   const fresh = await browser.newContext();
@@ -99,6 +103,7 @@ test("a share link reopens the same case with identical results", async ({ page,
 test("a broken link says so and falls back to the demo", async ({ page }) => {
   await page.goto("/#c1.broken");
   await expect(page.getByRole("alert").first()).toContainText("This link could not be read");
+  await expect(page.getByRole("alert").first()).toHaveClass(/message error/);
   await settled(page);
   expect(await p50(page)).toBe("197.0");
 });
