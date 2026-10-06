@@ -4,7 +4,7 @@ import { useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } 
 import { scaleLinear } from "d3-scale";
 import { UNITS, formatCount, formatNumber, formatPercent, type Prepared, type RunResult } from "@poros/engine";
 import { Explainer } from "./explainer";
-import { Alert, Check } from "./icons";
+import { Alert, Check, ErrorMark, Play, Refresh } from "./icons";
 import { ExceedanceChart, HistogramChart, LogProbabilityChart } from "./charts/distribution";
 import { ContributionChart, SpiderChart, TornadoChart } from "./charts/sensitivity";
 import { InputDistributions, ScatterChart } from "./charts/inputs";
@@ -31,12 +31,16 @@ export function Results({
   notice,
   theme,
   exportMeta = null,
+  onRun,
+  onShowErrors,
 }: {
   result: RunResult;
   prepared: Prepared | null;
   notice: ResultsNotice;
   theme: string;
   exportMeta?: ExportMeta | null;
+  onRun?: () => void;
+  onShowErrors?: () => void;
 }) {
   const [tab, setTab] = useState<TabId>("distribution");
   const id = useId();
@@ -54,11 +58,7 @@ export function Results({
   const dim = notice !== null;
   return (
     <section aria-label="Results" className="flex min-w-0 flex-col gap-4" aria-busy={notice?.tone === "running"}>
-      {notice && (
-        <p className="message warning no-print" role="status" data-notice={notice.tone}>
-          {notice.text}
-        </p>
-      )}
+      {notice && <Notice notice={notice} onRun={onRun} onShowErrors={onShowErrors} />}
       <div className={dim ? "stale" : "fresh"}>
         <Hero result={result} />
       </div>
@@ -121,6 +121,48 @@ export function Results({
         </div>
       </ExportContext.Provider>
     </section>
+  );
+}
+
+export function Notice({ notice, onRun, onShowErrors }: { notice: NonNullable<ResultsNotice>; onRun?: () => void; onShowErrors?: () => void }) {
+  if (notice.tone === "running") {
+    return (
+      <div className="banner updating no-print" role="status" data-notice="running">
+        <span className="lead">{notice.text}</span>
+        <span className="track" aria-hidden="true">
+          <span />
+        </span>
+      </div>
+    );
+  }
+  if (notice.tone === "invalid") {
+    return (
+      <div className="banner bad no-print" role="status" data-notice="invalid">
+        <span className="lead">
+          <ErrorMark style={{ color: "var(--bad)", flex: "none" }} />
+          {notice.text}
+        </span>
+        {onShowErrors && (
+          <button type="button" className="mini" onClick={onShowErrors}>
+            Show entries
+          </button>
+        )}
+      </div>
+    );
+  }
+  return (
+    <div className="banner no-print" role="status" data-notice="stale">
+      <span className="lead">
+        <Refresh size={15} style={{ flex: "none" }} />
+        {notice.text}
+      </span>
+      {onRun && (
+        <button type="button" className="mini" onClick={onRun}>
+          <Play size={10} />
+          Run now
+        </button>
+      )}
+    </div>
   );
 }
 

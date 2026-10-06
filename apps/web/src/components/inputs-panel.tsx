@@ -1,14 +1,25 @@
 "use client";
 
-import { useId, useState, type Dispatch } from "react";
-import { INPUT_KEYS, MAX_SEED, type Case, type CorrelatableKey, type Message, type RunResult, type Validation } from "@poros/engine";
+import { useId, useMemo, useRef, useState, type Dispatch } from "react";
+import {
+  INPUT_KEYS,
+  MAX_SEED,
+  type Case,
+  type CorrelatableKey,
+  type Input,
+  type Message,
+  type PreparedInput,
+  type RunResult,
+  type Validation,
+} from "@poros/engine";
 import { messagesAt, suggestPair, type CaseAction } from "@/lib/case-state";
 import { pairName, SHORT_NAMES } from "@/lib/labels";
 import { countText, fieldText, signed } from "@/lib/number";
 import { LIVE_RUN_LIMIT } from "@/lib/use-engine";
 import { Explainer, TermText } from "./explainer";
-import { Check, Close, Plus } from "./icons";
+import { Check, Close, Plus, SAMPLING_MARKS } from "./icons";
 import { InputCard } from "./input-card";
+import { ErrorBox, Note, WarningBox } from "./messages";
 import { NumberField } from "./number-field";
 
 type PanelProps = {
@@ -21,7 +32,7 @@ type PanelProps = {
 
 export function InputsPanel({ value, validation, result, resultCase, dispatch }: PanelProps) {
   const messages = [...validation.errors, ...validation.warnings];
-  const prepared = validation.prepared?.inputs ?? {};
+  const prepared = usePreparedInputs(value, validation);
   return (
     <div className="flex min-w-0 flex-col gap-2.5">
       <div className="flex flex-col gap-1.5 px-0.5 pb-1.5">
@@ -61,6 +72,27 @@ export function InputsPanel({ value, validation, result, resultCase, dispatch }:
       <SimulationCard value={value} messages={messagesAt(messages, "simulation")} dispatch={dispatch} />
     </div>
   );
+}
+
+type Kept = { input: Input; prepared: PreparedInput };
+
+function usePreparedInputs(value: Case, validation: Validation): Partial<Record<CorrelatableKey, PreparedInput>> {
+  const kept = useRef<Partial<Record<CorrelatableKey, Kept>>>({});
+  return useMemo(() => {
+    const live = validation.prepared?.inputs;
+    const shown: Partial<Record<CorrelatableKey, PreparedInput>> = {};
+    for (const [key, input] of Object.entries(value.inputs) as [CorrelatableKey, Input | undefined][]) {
+      if (!input) continue;
+      const fresh = live?.[key];
+      if (fresh) {
+        kept.current[key] = { input, prepared: fresh };
+        shown[key] = fresh;
+      } else if (kept.current[key]?.input === input) {
+        shown[key] = kept.current[key]!.prepared;
+      }
+    }
+    return shown;
+  }, [value, validation]);
 }
 
 function CorrelationsCard({
@@ -127,11 +159,7 @@ function CorrelationsCard({
                 <Close />
               </button>
             </div>
-            {own.map((message, i) => (
-              <p key={i} className="message error" role="alert">
-                {message.text}
-              </p>
-            ))}
+            <ErrorBox lines={own.map((message) => ({ text: message.text }))} />
           </div>
         );
       })}
@@ -180,16 +208,8 @@ function CorrelationsCard({
         </div>
       )}
       <div className="flex flex-col gap-2 px-3.5 pb-3 pt-2.5">
-        {general.map((message, i) => (
-          <p key={i} className="message error" role="alert">
-            {message.text}
-          </p>
-        ))}
-        {warnings.map((message, i) => (
-          <p key={i} className="message warning">
-            {message.text}
-          </p>
-        ))}
+        <ErrorBox lines={general.map((message) => ({ text: message.text }))} />
+        <WarningBox lines={warnings.map((message) => ({ text: message.text }))} />
         <div className="flex items-center justify-between gap-3">
           {errors.length === 0 ? (
             <span className="inline-flex items-center gap-1.5 text-[12px] text-ink-2">
@@ -230,7 +250,7 @@ function SimulationCard({ value, messages, dispatch }: { value: Case; messages: 
   const other = messages.filter((message) => !runsErrors.includes(message) && !seedErrors.includes(message));
   const { runs, seed, sampling } = value.simulation;
   return (
-    <section className="card" aria-labelledby={`${id}-title`}>
+    <section className="card" aria-labelledby={`${id}-title`} data-simulation>
       <div className="card-head">
         <h3 id={`${id}-title`} className="m-0 text-[14px] font-medium">
           Simulation
@@ -271,39 +291,35 @@ function SimulationCard({ value, messages, dispatch }: { value: Case; messages: 
             />
           </div>
         </div>
-        {[...runsErrors, ...seedErrors].map((message, i) => (
-          <p key={i} className="message error" role="alert">
-            {message.text}
-          </p>
-        ))}
+        <ErrorBox lines={[...runsErrors, ...seedErrors].map((message) => ({ text: message.text }))} />
         <div role="radiogroup" aria-label="Sampling" className="seg grid grid-cols-2">
           {(
             [
               ["mc", "Monte Carlo"],
               ["lhs", "Latin Hypercube"],
             ] as const
-          ).map(([option, label]) => (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={sampling === option}
-              className="!h-[30px] !px-2 !text-[12.5px]"
-              onClick={() => dispatch({ type: "sampling", value: option })}
-            >
-              {label}
-            </button>
-          ))}
+          ).map(([option, label]) => {
+            const Mark = SAMPLING_MARKS[option];
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={sampling === option}
+                className="method !h-[30px] !px-2 !text-[12.5px]"
+                data-sampling={option}
+                onClick={() => dispatch({ type: "sampling", value: option })}
+              >
+                <Mark />
+                {label}
+              </button>
+            );
+          })}
         </div>
         <TermText term="lhs" />
-        {runs > LIVE_RUN_LIMIT && Number.isFinite(runs) && (
-          <p className="message text-ink-3">Above {countText(LIVE_RUN_LIMIT)} runs, results update when you press Run.</p>
-        )}
-        {other.map((message, i) => (
-          <p key={i} className={`message ${message.severity}`}>
-            {message.text}
-          </p>
-        ))}
+        {runs > LIVE_RUN_LIMIT && Number.isFinite(runs) && <Note>Above {countText(LIVE_RUN_LIMIT)} runs, results update when you press Run.</Note>}
+        <ErrorBox lines={other.filter((message) => message.severity === "error").map((message) => ({ text: message.text }))} />
+        <WarningBox lines={other.filter((message) => message.severity === "warning").map((message) => ({ text: message.text }))} />
       </div>
     </section>
   );

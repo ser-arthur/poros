@@ -3,7 +3,7 @@
 import { useState, type Dispatch } from "react";
 import { PRESETS, UNITS, formatCount, outputUnitFor, unitsOf, type Case, type OutputUnit, type PresetId } from "@poros/engine";
 import type { CaseAction } from "@/lib/case-state";
-import { Alert, Bookmark, Check, Download, Play, Share, Spinner } from "./icons";
+import { Bookmark, Check, Download, Edited, ErrorMark, Play, SAMPLING_MARKS, Share, Spinner } from "./icons";
 import { MenuButton } from "./menu";
 
 export type Status =
@@ -23,6 +23,7 @@ type CaseBarProps = {
   onShare: () => void;
   onSave: () => void;
   onExport: (kind: "case" | "runs" | "report") => void;
+  onEditSettings: () => void;
   exporting: boolean;
   canExportRuns: boolean;
   onShowErrors: () => void;
@@ -30,7 +31,25 @@ type CaseBarProps = {
 
 const SAMPLING = { lhs: "Latin Hypercube", mc: "Monte Carlo" } as const;
 
-export function CaseBar({ value, dispatch, status, canRun, onRun, onShare, onSave, onExport, exporting, canExportRuns, onShowErrors }: CaseBarProps) {
+export function presetSummary(preset: PresetId): string {
+  const { area, length } = PRESETS[preset].inputs;
+  return `${UNITS[area].label} · ${UNITS[length].label}`;
+}
+
+export function CaseBar({
+  value,
+  dispatch,
+  status,
+  canRun,
+  onRun,
+  onShare,
+  onSave,
+  onExport,
+  onEditSettings,
+  exporting,
+  canExportRuns,
+  onShowErrors,
+}: CaseBarProps) {
   const output = outputUnitFor(value.units.preset, value.units.output);
   const outputOptions = [
     ...unitsOf("volume").map((unit) => ({ value: unit.id as OutputUnit, label: unit.name, detail: unit.label, group: "Volume" })),
@@ -38,38 +57,60 @@ export function CaseBar({ value, dispatch, status, canRun, onRun, onShare, onSav
       .filter((unit) => value.inputs.density || unit.id === output)
       .map((unit) => ({ value: unit.id as OutputUnit, label: unit.name, detail: unit.label, group: "Mass" })),
   ];
+  const { runs, seed, sampling } = value.simulation;
+  const runsText = Number.isFinite(runs) ? `${formatCount(runs)} runs` : "Runs not set";
+  const seedText = Number.isFinite(seed) ? `Seed ${seed}` : "Seed not set";
+  const Mark = SAMPLING_MARKS[sampling];
   return (
     <section aria-label="Case" className="flex flex-wrap items-center justify-between gap-4 border-b border-line-1 px-4 py-4 sm:px-8">
-      <div className="flex min-w-0 flex-wrap items-center gap-2.5">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-[18px] gap-y-2.5">
         <CaseName value={value} dispatch={dispatch} />
-        <MenuButton
-          ariaLabel={`Unit preset: ${PRESETS[value.units.preset].label}`}
-          value={value.units.preset}
-          options={(Object.keys(PRESETS) as PresetId[]).map((id) => ({
-            value: id,
-            label: PRESETS[id].label,
-            detail: UNITS[PRESETS[id].volume].label,
-            note: `Standard conditions ${PRESETS[id].standardConditions}`,
-          }))}
-          onSelect={(preset) => dispatch({ type: "preset", preset })}
+        <div className="flex flex-wrap items-center gap-2" data-group="units">
+          <MenuButton
+            ariaLabel={`Unit preset: ${PRESETS[value.units.preset].label}`}
+            value={value.units.preset}
+            options={(Object.keys(PRESETS) as PresetId[]).map((id) => ({
+              value: id,
+              label: PRESETS[id].label,
+              detail: `${presetSummary(id)} · ${UNITS[PRESETS[id].volume].label}`,
+              note: `Standard conditions ${PRESETS[id].standardConditions}`,
+            }))}
+            onSelect={(preset) => dispatch({ type: "preset", preset })}
+          >
+            {PRESETS[value.units.preset].label}
+            <span className="sub" data-preset-units>
+              {presetSummary(value.units.preset)}
+            </span>
+          </MenuButton>
+          <MenuButton
+            ariaLabel={`Output unit: ${UNITS[output].name}`}
+            value={output}
+            options={outputOptions}
+            onSelect={(unit) => dispatch({ type: "output", unit })}
+            title={UNITS[output].name}
+          >
+            Output <span className="num text-[11.5px]">{UNITS[output].label}</span>
+          </MenuButton>
+        </div>
+        <button
+          type="button"
+          className="settings"
+          onClick={onEditSettings}
+          aria-label={`${runsText}, ${seedText.toLowerCase()}, ${SAMPLING[sampling]}: edit in the Simulation card`}
+          data-group="settings"
         >
-          {PRESETS[value.units.preset].label} preset
-        </MenuButton>
-        <MenuButton
-          ariaLabel={`Output unit: ${UNITS[output].name}`}
-          value={output}
-          options={outputOptions}
-          onSelect={(unit) => dispatch({ type: "output", unit })}
-          title={UNITS[output].name}
-        >
-          Output {UNITS[output].label}
-        </MenuButton>
-        <span className="chip num">{Number.isFinite(value.simulation.runs) ? `${formatCount(value.simulation.runs)} runs` : "Runs not set"}</span>
-        <span className="chip num">Seed {Number.isFinite(value.simulation.seed) ? value.simulation.seed : "not set"}</span>
-        <span className="chip">{SAMPLING[value.simulation.sampling]}</span>
+          <span className="part num">{runsText}</span>
+          <span className="rule" aria-hidden="true" />
+          <span className="part num">{seedText}</span>
+          <span className="rule" aria-hidden="true" />
+          <span className="part method" data-sampling={sampling}>
+            <Mark size={14} />
+            {SAMPLING[sampling]}
+          </span>
+        </button>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
-        <StatusText status={status} onShowErrors={onShowErrors} />
+      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto" data-group="actions">
+        <StatusText status={status} runs={runs} onShowErrors={onShowErrors} />
         <button type="button" className="cta h-11 basis-full sm:h-[34px] sm:basis-auto" onClick={onRun} disabled={!canRun}>
           {status.kind === "running" ? <Spinner size={12} /> : <Play />}
           Run
@@ -153,53 +194,48 @@ function CaseName({ value, dispatch }: { value: Case; dispatch: Dispatch<CaseAct
   );
 }
 
-function StatusText({ status, onShowErrors }: { status: Status; onShowErrors: () => void }) {
-  const base = "mr-1.5 inline-flex w-full items-center gap-1.5 text-[12.5px] text-ink-3 sm:w-auto";
+function StatusText({ status, runs, onShowErrors }: { status: Status; runs: number; onShowErrors: () => void }) {
+  const base = "mr-1.5 inline-flex w-full items-center gap-2 text-[12.5px] sm:w-auto";
   switch (status.kind) {
     case "current":
       return (
-        <span className={base} role="status" data-status="current">
+        <span className={`${base} text-ink-3`} role="status" data-status="current">
           <Check style={{ color: "var(--good)" }} />
           Up to date
         </span>
       );
     case "running":
       return (
-        <span className={base} role="status" data-status="running">
+        <span className={`${base} text-ink-2`} role="status" data-status="running">
           <Spinner />
-          Running
+          {Number.isFinite(runs) ? `Running ${formatCount(runs)} runs` : "Running"}
         </span>
       );
     case "pending":
       return (
-        <span className={base} role="status" data-status="pending">
-          <span className="inline-block h-2 w-2 rounded-full bg-ink-2" aria-hidden="true" />
-          Edited: press Run to update
+        <span className={`${base} text-ink-1`} role="status" data-status="pending">
+          <Edited />
+          Edited since the last run
         </span>
       );
     case "waiting":
       return (
-        <span className={base} role="status" data-status="waiting">
-          <span className="inline-block h-2 w-2 rounded-full bg-ink-3" aria-hidden="true" />
+        <span className={`${base} text-ink-2`} role="status" data-status="waiting">
+          <Spinner />
           Updating shortly
         </span>
       );
     case "invalid":
       return (
-        <button
-          type="button"
-          className={`${base} border-0 bg-transparent p-0 text-ink-1 underline decoration-line-5 underline-offset-4`}
-          data-status="invalid"
-          onClick={onShowErrors}
-        >
-          <Alert style={{ color: "var(--bad)" }} />
+        <button type="button" className="fix mr-1.5" data-status="invalid" onClick={onShowErrors}>
+          <ErrorMark style={{ color: "var(--bad)" }} />
           {status.count === 1 ? "1 entry to fix" : `${status.count} entries to fix`}
         </button>
       );
     case "crashed":
       return (
-        <span className={base} role="alert" data-status="crashed">
-          <Alert style={{ color: "var(--bad)" }} />
+        <span className={`${base} text-ink-1`} role="alert" data-status="crashed">
+          <ErrorMark style={{ color: "var(--bad)" }} />
           The engine stopped: {status.message}
         </span>
       );

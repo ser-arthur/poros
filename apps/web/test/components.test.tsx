@@ -35,7 +35,7 @@ describe("an input card", () => {
     expect(screen.getByRole("alert").textContent).toBe("Area: P90 (low) must be below P10 (high).");
     expect(screen.getByLabelText("P90 (low)").getAttribute("aria-invalid")).toBe("true");
     fireEvent.change(p10, { target: { value: "" } });
-    expect(screen.getByRole("alert").textContent).toBe("Area: enter a number for P10 (high).");
+    expect(screen.getByRole("alert").textContent).toBe("Area: Enter a number for P10 (high).");
   });
 
   it("converts the values when the unit changes", () => {

@@ -13,6 +13,7 @@ import { CaseBar, type Status } from "./case-bar";
 import { Drawer } from "./drawer";
 import { ChevronRight } from "./icons";
 import { InputsPanel } from "./inputs-panel";
+import { WarningBox } from "./messages";
 import { Results, type ResultsNotice } from "./results";
 import { useTheme } from "./site-shell";
 
@@ -22,6 +23,7 @@ export function Workspace() {
   const [linkError, setLinkError] = useState<string | null>(null);
   const { theme } = useTheme();
   const [drawer, setDrawer] = useState(false);
+  const [drawerFocus, setDrawerFocus] = useState<string | undefined>(undefined);
   const [toast, setToast] = useState<string | null>(null);
   const [fallbackLink, setFallbackLink] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -112,6 +114,18 @@ export function Workspace() {
       target?.scrollIntoView({ block: "center", behavior: "smooth" });
       if (target instanceof HTMLInputElement) target.focus({ preventScroll: true });
     } else {
+      setDrawerFocus("[aria-invalid=true]");
+      setDrawer(true);
+    }
+  }, []);
+
+  const editSettings = useCallback(() => {
+    if (window.matchMedia("(min-width: 1024px)").matches) {
+      const target = document.querySelector<HTMLInputElement>("aside[data-panel-inputs] [data-simulation] input");
+      target?.scrollIntoView({ block: "center", behavior: "smooth" });
+      target?.focus({ preventScroll: true });
+    } else {
+      setDrawerFocus("[data-simulation] input");
       setDrawer(true);
     }
   }, []);
@@ -131,11 +145,11 @@ export function Workspace() {
   const notice: ResultsNotice = !engine.result
     ? null
     : !validation.ok
-      ? { tone: "invalid", text: "These results belong to the last valid case. Fix the highlighted entries to update them." }
-      : engine.running
-        ? { tone: "running", text: "Updating results." }
+      ? { tone: "invalid", text: "These results belong to the last valid case." }
+      : engine.running || (!engine.upToDate && engine.live)
+        ? { tone: "running", text: "Updating results" }
         : !engine.upToDate
-          ? { tone: "stale", text: engine.live ? "Updating results." : "These results are from before your edits. Press Run to update them." }
+          ? { tone: "stale", text: "These results are from before your edits." }
           : null;
 
   const panel = <InputsPanel value={value} validation={validation} result={engine.result} resultCase={engine.resultCase} dispatch={dispatch} />;
@@ -143,9 +157,11 @@ export function Workspace() {
   return (
     <div className="flex flex-1 flex-col">
       {linkError && (
-        <p className="message warning mx-4 mt-4 sm:mx-8" role="alert">
-          This link could not be read ({linkError}). Showing the demo case instead.
-        </p>
+        <WarningBox
+          className="mx-4 mt-4 sm:mx-8"
+          role="alert"
+          lines={[{ text: `This link could not be read (${linkError}). Showing the demo case instead.` }]}
+        />
       )}
       <CaseBar
         value={value}
@@ -156,6 +172,7 @@ export function Workspace() {
         onShare={share}
         onSave={save}
         onExport={exportFile}
+        onEditSettings={editSettings}
         exporting={exporting}
         canExportRuns={engine.resultCase !== null}
         onShowErrors={showErrors}
@@ -180,14 +197,29 @@ export function Workspace() {
         </aside>
         <div className="min-w-0 flex-1">
           {engine.result ? (
-            <Results result={engine.result} prepared={resultValidation?.prepared ?? null} notice={notice} theme={theme} exportMeta={exportMeta} />
+            <Results
+              result={engine.result}
+              prepared={resultValidation?.prepared ?? null}
+              notice={notice}
+              theme={theme}
+              exportMeta={exportMeta}
+              onRun={engine.run}
+              onShowErrors={showErrors}
+            />
           ) : (
             <FirstRun failed={!validation.ok} crashed={engine.crashed} />
           )}
         </div>
       </main>
       {drawer && (
-        <Drawer onClose={() => setDrawer(false)} title="Inputs">
+        <Drawer
+          onClose={() => {
+            setDrawer(false);
+            setDrawerFocus(undefined);
+          }}
+          title="Inputs"
+          initialFocus={drawerFocus}
+        >
           <div data-panel-inputs>{panel}</div>
         </Drawer>
       )}

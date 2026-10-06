@@ -34,6 +34,8 @@ test("a blocking error disables Run and Share and keeps the last valid results",
   await expect(page.locator("[data-status=invalid]")).toHaveText("1 entry to fix");
   await expect(page.locator("[data-notice=invalid]")).toBeVisible();
   expect(await p50(page)).toBe("197.0");
+  await page.locator("[data-notice=invalid]").getByRole("button", { name: "Show entries" }).click();
+  await expect(page.locator(":focus")).toHaveAttribute("aria-invalid", "true");
   await area.getByLabel("P10 (high)").fill("19.95");
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
 });
@@ -54,6 +56,20 @@ test("updates live up to 100,000 runs and waits for Run above that", async ({ pa
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await settled(page);
   await expect(page.locator("[data-provenance]")).toContainText("150,000 runs, seed 11");
+});
+
+test("the run settings strip opens the Simulation card and Run now brings the results up to date", async ({ page }) => {
+  await page.goto("/");
+  await settled(page);
+  await page.getByRole("button", { name: /edit in the Simulation card/ }).click();
+  await expect(page.locator("aside").getByRole("textbox", { name: "Runs", exact: true })).toBeFocused();
+  await page.locator("aside").getByRole("radio", { name: "Monte Carlo" }).click();
+  await expect(page.locator("[data-status=pending]")).toHaveText("Edited since the last run");
+  await expect(page.getByRole("button", { name: /Monte Carlo: edit in the Simulation card/ })).toBeVisible();
+  await page.locator("[data-notice=stale]").getByRole("button", { name: "Run now" }).click();
+  await settled(page);
+  await expect(page.locator("[data-provenance]")).toContainText("200,000 runs, seed 3, Monte Carlo");
+  await expect(page.locator("[data-notice]")).toHaveCount(0);
 });
 
 test("a share link reopens the same case with identical results", async ({ page, context, browser }) => {
@@ -202,5 +218,10 @@ test.describe("at phone width", () => {
     await expect(drawer).toBeHidden();
     await expect(page.locator("[data-status=pending]")).toBeVisible();
     expect(await overflow()).toBe(0);
+    await page.getByRole("button", { name: /edit in the Simulation card/ }).click();
+    const settings = page.getByRole("dialog", { name: "Inputs" });
+    await expect(settings.getByRole("textbox", { name: "Runs", exact: true })).toBeFocused();
+    await settings.getByRole("button", { name: "Show results" }).click();
+    await expect(settings).toBeHidden();
   });
 });

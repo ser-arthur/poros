@@ -3,7 +3,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { Close } from "./icons";
 
-export function Drawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Drawer({ title, onClose, children, initialFocus }: { title: string; onClose: () => void; children: ReactNode; initialFocus?: string }) {
   const panel = useRef<HTMLDivElement>(null);
   const close = useRef(onClose);
   close.current = onClose;
@@ -11,7 +11,13 @@ export function Drawer({ title, onClose, children }: { title: string; onClose: (
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
-    panel.current?.querySelector<HTMLElement>("button")?.focus();
+    const target = initialFocus ? panel.current?.querySelector<HTMLElement>(initialFocus) : null;
+    if (target) {
+      target.scrollIntoView({ block: "center" });
+      target.focus({ preventScroll: true });
+    } else {
+      panel.current?.querySelector<HTMLElement>("button")?.focus();
+    }
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") close.current();
       if (event.key === "Tab" && panel.current) {

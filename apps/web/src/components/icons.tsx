@@ -38,6 +38,52 @@ export const Alert = (props: IconProps) => (
   </svg>
 );
 
+export const ErrorMark = (props: IconProps) => (
+  <svg {...base(props)} strokeWidth={2}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7.5v5.5M12 16.5v.5" />
+  </svg>
+);
+
+export const Refresh = (props: IconProps) => (
+  <svg {...base(props)} strokeWidth={1.8}>
+    <path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7" />
+  </svg>
+);
+
+export const Edited = (props: IconProps) => (
+  <svg {...base(props)} viewBox="0 0 14 14" stroke="none">
+    <circle cx="7" cy="7" r="6" fill="none" stroke="currentColor" strokeOpacity="0.35" strokeWidth="1.5" />
+    <circle cx="7" cy="7" r="3" fill="currentColor" />
+  </svg>
+);
+
+export const LatinHypercubeMark = (props: IconProps) => (
+  <svg {...base({ size: 15, ...props })} viewBox="0 0 16 16" stroke="none">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    <path d="M5.83 1.5V14.5M10.17 1.5V14.5M1.5 5.83H14.5M1.5 10.17H14.5" stroke="currentColor" strokeWidth="0.8" opacity="0.45" />
+    <g fill="currentColor">
+      <circle cx="3.67" cy="8" r="1.35" />
+      <circle cx="8" cy="12.33" r="1.35" />
+      <circle cx="12.33" cy="3.67" r="1.35" />
+    </g>
+  </svg>
+);
+
+export const MonteCarloMark = (props: IconProps) => (
+  <svg {...base({ size: 15, ...props })} viewBox="0 0 16 16" stroke="none">
+    <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" fill="none" stroke="currentColor" strokeWidth="1.2" />
+    <g fill="currentColor">
+      <circle cx="4.6" cy="5.2" r="1.35" />
+      <circle cx="6.4" cy="6.9" r="1.35" />
+      <circle cx="11.6" cy="10.4" r="1.35" />
+      <circle cx="4.2" cy="11.8" r="1.35" />
+    </g>
+  </svg>
+);
+
+export const SAMPLING_MARKS = { lhs: LatinHypercubeMark, mc: MonteCarloMark } as const;
+
 export const Dot = (props: IconProps) => (
   <svg {...base(props)} stroke="none" fill="currentColor">
     <circle cx="12" cy="12" r="4" />

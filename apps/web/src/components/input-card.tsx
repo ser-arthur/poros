@@ -19,7 +19,8 @@ import { DIST_LABELS, choicesFor, fieldMessages, fieldValue, fieldsOf, formOf, u
 import { INPUT_NOTES } from "@/lib/explainers";
 import { quantityText, unitLabel } from "@/lib/labels";
 import { Explainer, InfoButton } from "./explainer";
-import { Close } from "./icons";
+import { Close, Info } from "./icons";
+import { ErrorBox, Note, WarningBox } from "./messages";
 import { MenuButton } from "./menu";
 import { NumberField } from "./number-field";
 
@@ -95,20 +96,18 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
             <Field key={field} k={k} input={input} field={field} id={`${id}-${field}`} messages={fieldMessages(errors, k, field)} dispatch={dispatch} />
           ))}
         </div>
-        {errors.map((message, index) => (
-          <p key={index} id={`${id}-error-${message.field}`} className="message error" role="alert">
-            {message.text}
-          </p>
-        ))}
+        <ErrorBox lines={errors.map((message) => ({ text: message.text }))} name={name} />
         <Preview k={k} input={input} prepared={unattached.length === 0 && errors.length === 0 ? prepared : undefined} />
         {k === "density" && prepared && <ApiNote input={input} prepared={prepared} />}
-        {k === "sw" && <p className="message text-ink-3">Oil saturation is calculated as 1 − Sw.</p>}
+        {k === "sw" && <Note>Oil saturation is calculated as 1 − Sw.</Note>}
         {k === "boi" && (
-          <p className="message flex items-start gap-1 text-ink-3">
-            <span className="pt-[3px]">Held at 1.00 or above: oil cannot expand on its way to surface.</span>
+          <p className="message note">
+            <Info />
+            <span>Held at 1.00 or above: oil cannot expand on its way to surface.</span>
             <Explainer term="limits" align="right" />
           </p>
         )}
+        <WarningBox lines={warnings.map((message) => ({ text: message.text }))} name={name} />
         {form && (
           <button
             type="button"
@@ -118,11 +117,6 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
             {form === "moments" ? "Enter P90, P50 and P10 instead" : "Enter mean and standard deviation instead"}
           </button>
         )}
-        {warnings.map((message, index) => (
-          <p key={index} className="message warning">
-            {message.text}
-          </p>
-        ))}
       </div>
     </section>
   );
@@ -183,7 +177,11 @@ function Preview({ k, input, prepared }: { k: CorrelatableKey; input: Input; pre
   }, [k, input.unit, prepared]);
 
   if (!shape) {
-    return <div aria-hidden="true" className="h-[47px] rounded-lg border border-dashed border-line-2" />;
+    return (
+      <p className="m-0 flex h-[47px] items-center justify-center rounded-lg bg-field text-[12px] text-ink-3" data-preview="waiting">
+        The preview returns once the entries are valid.
+      </p>
+    );
   }
 
   const { domain, path, limit, p90, p50, p10 } = shape;
@@ -233,9 +231,9 @@ function ApiNote({ input, prepared }: { input: Input; prepared: PreparedInput })
   const api = (value: number) => apiGravity(convert(value, input.unit, "kg/m3"));
   const { p90, p50, p10 } = prepared.effective;
   return (
-    <p className="message text-ink-3">
+    <Note>
       About <span className="num text-ink-2">{formatNumber(api(p50))} °API</span> at the P50 density (<span className="num">{formatNumber(api(p10))}</span> to{" "}
       <span className="num">{formatNumber(api(p90))}</span> °API from P10 to P90).
-    </p>
+    </Note>
   );
 }
