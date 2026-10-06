@@ -20,7 +20,7 @@ import { INPUT_NOTES } from "@/lib/explainers";
 import { quantityText, unitLabel } from "@/lib/labels";
 import { Explainer, InfoButton } from "./explainer";
 import { Close } from "./icons";
-import { DistributionMark, Droplet, NetToGrossMark, PorosityMark, SaturationMark } from "./marks";
+import { AreaMark, DensityMark, DistributionMark, Droplet, GrossThicknessMark, NetToGrossMark, PorosityMark, SaturationMark, ShrinkageMark } from "./marks";
 import { ErrorBox, Note, WarningBox } from "./messages";
 import { MenuButton } from "./menu";
 import { NumberField } from "./number-field";
@@ -52,7 +52,7 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
     <section className="card" aria-labelledby={`${id}-title`} data-input={k}>
       <div className="card-head">
         <div className="flex min-w-0 items-center gap-1">
-          <FractionMark k={k} value={p50} />
+          <InputMark k={k} value={p50} waiting={!prepared} />
           <h3 id={`${id}-title`} className="m-0 truncate text-[14px] font-medium">
             {name}
           </h3>
@@ -249,10 +249,22 @@ function ApiNote({ input, prepared }: { input: Input; prepared: PreparedInput })
   );
 }
 
-function FractionMark({ k, value }: { k: CorrelatableKey; value: number | undefined }) {
-  const muted = value === undefined ? { opacity: 0.4 } : undefined;
-  if (k === "ntg") return <NetToGrossMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
-  if (k === "porosity") return <PorosityMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
-  if (k === "sw") return <SaturationMark value={value} style={{ flex: "none", marginRight: 6, ...muted }} />;
-  return null;
+function InputMark({ k, value, waiting }: { k: CorrelatableKey; value: number | undefined; waiting: boolean }) {
+  const style = { flex: "none", marginRight: 6, ...(waiting ? { opacity: 0.4 } : null) };
+  switch (k) {
+    case "area":
+      return <AreaMark className="text-ink-2" style={style} />;
+    case "grossThickness":
+      return <GrossThicknessMark style={style} />;
+    case "ntg":
+      return <NetToGrossMark value={value} style={style} />;
+    case "porosity":
+      return <PorosityMark value={value} style={style} />;
+    case "sw":
+      return <SaturationMark value={value} style={style} />;
+    case "boi":
+      return <ShrinkageMark style={style} />;
+    case "density":
+      return <DensityMark style={style} />;
+  }
 }

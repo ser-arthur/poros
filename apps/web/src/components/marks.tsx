@@ -69,11 +69,112 @@ export function netBands(ntg: number | undefined): boolean[] {
 
 export function NetToGrossMark({ value, size = 18, ...rest }: MarkProps & { value: number | undefined }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="ntg" {...rest}>
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="ntg" data-input-mark {...rest}>
       <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="var(--line-5)" strokeWidth="1" />
       {netBands(value).map((net, i) => (
         <rect key={i} x="3.5" y={3.5 + i * 2.1} width="9" height="1.4" rx="0.7" fill={net ? "var(--ink-1)" : "var(--line-4)"} data-net={net} />
       ))}
+    </svg>
+  );
+}
+
+export function GrossThicknessMark({ size = 18, ...rest }: MarkProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="gross-thickness" data-input-mark {...rest}>
+      <rect x="1.5" y="1.5" width="13" height="13" rx="2.5" stroke="var(--line-5)" strokeWidth="1" />
+      {[0, 1, 2, 3, 4].map((i) => (
+        <rect key={i} x="3.5" y={3.5 + i * 2.1} width="9" height="1.4" rx="0.7" fill="var(--ink-1)" data-net="true" />
+      ))}
+    </svg>
+  );
+}
+
+const AREA_OUTLINE = [
+  [1.6, 13.4],
+  [4, 4.6],
+  [10.6, 1.7],
+  [14.5, 5.6],
+  [11.8, 13],
+] as const;
+const AREA_CREST = [10.4, 5.6] as const;
+
+export function areaTier(scale: number): string {
+  const [cx, cy] = AREA_CREST;
+  const round = (v: number) => Number(v.toFixed(2));
+  return AREA_OUTLINE.map(([x, y]) => `${round(cx + (x - cx) * scale)},${round(cy + (y - cy) * scale)}`).join(" ");
+}
+
+const AREA_TIERS = [
+  { points: areaTier(1), opacity: 0.14 },
+  { points: areaTier(0.62), opacity: 0.32 },
+  { points: areaTier(0.28), opacity: 0.75 },
+] as const;
+
+export function AreaMark({ size = 18, ...rest }: MarkProps) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 16 16"
+      fill="currentColor"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-mark="area"
+      data-input-mark
+      {...rest}
+    >
+      {AREA_TIERS.map((tier, i) => (
+        <polygon
+          key={tier.points}
+          points={tier.points}
+          fillOpacity={tier.opacity}
+          stroke={i === 0 ? "currentColor" : "none"}
+          strokeWidth={i === 0 ? 1.1 : undefined}
+          data-tier={i}
+        />
+      ))}
+    </svg>
+  );
+}
+
+const DROP_PATH = "M8 1.4 L11.81 7.02 A4.6 4.6 0 1 1 4.19 7.02 Z";
+const OIL_TOP = 7.94;
+const GAS = [
+  { x: 8.55, y: 6.79, r: 0.7 },
+  { x: 7.4, y: 5.34, r: 0.55 },
+] as const;
+
+export function ShrinkageMark({ size = 18, ...rest }: MarkProps) {
+  const clip = `drop-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="boi" data-input-mark {...rest}>
+      <defs>
+        <clipPath id={clip}>
+          <path d={DROP_PATH} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clip})`}>
+        <rect x="2" y={OIL_TOP} width="12" height="6.76" fill="var(--logo)" data-oil={OIL_TOP} />
+        {GAS.map((b) => (
+          <circle key={b.y} cx={b.x} cy={b.y} r={b.r} fill="var(--ink-3)" data-gas />
+        ))}
+      </g>
+      <path d={DROP_PATH} stroke="var(--ink-3)" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+export function DensityMark({ size = 18, ...rest }: MarkProps) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="density" data-input-mark {...rest}>
+      <circle cx="8" cy="3.6" r="1.9" stroke="var(--ink-3)" strokeWidth="1" />
+      <path
+        d="M4.9 6.2 H11.1 Q11.9 6.2 12.1 7 L13.6 13.3 Q13.8 14.3 12.8 14.3 H3.2 Q2.2 14.3 2.4 13.3 L3.9 7 Q4.1 6.2 4.9 6.2 Z"
+        stroke="var(--ink-3)"
+        strokeWidth="1"
+        strokeLinejoin="round"
+      />
+      <path d="M8 7.7 L9.55 9.98 A1.87 1.87 0 1 1 6.45 9.98 Z" fill="var(--logo)" />
     </svg>
   );
 }
@@ -86,7 +187,7 @@ export function grainRadius(porosity: number | undefined): number {
 export function PorosityMark({ value, size = 18, ...rest }: MarkProps & { value: number | undefined }) {
   const r = grainRadius(value);
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" data-mark="porosity" {...rest}>
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" data-mark="porosity" data-input-mark {...rest}>
       <rect x="28" y="28" width="44" height="44" fill="var(--logo)" />
       <g fill="var(--grain)">
         <circle cx="28" cy="28" r={r.toFixed(2)} />
@@ -107,7 +208,7 @@ export function SaturationMark({ value, size = 18, ...rest }: MarkProps & { valu
   const clip = `pore-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const water = waterHeight(value);
   return (
-    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="sw" {...rest}>
+    <svg width={size} height={size} viewBox="0 0 16 16" fill="none" aria-hidden="true" data-mark="sw" data-input-mark {...rest}>
       <defs>
         <clipPath id={clip}>
           <circle cx="8" cy="8" r="6" />
