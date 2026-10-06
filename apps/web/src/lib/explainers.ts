@@ -1,5 +1,6 @@
 export type TermId =
   | "lhs"
+  | "mc"
   | "seed"
   | "runs"
   | "percentiles"
@@ -18,6 +19,11 @@ export const TERMS: Readonly<Record<TermId, { concept: string; label: string; te
     concept: "Latin Hypercube sampling",
     label: "About Latin Hypercube sampling",
     text: "Splits each input's range into equal-probability slices and samples every slice once, so results settle in fewer runs.",
+  },
+  mc: {
+    concept: "Monte Carlo sampling",
+    label: "About Monte Carlo sampling",
+    text: "Draws every input independently at random; simple and unbiased, but it needs more runs to settle than Latin Hypercube.",
   },
   seed: {
     concept: "Seed",

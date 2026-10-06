@@ -97,7 +97,7 @@ test("all ten benchmarks run live and return their expected verdicts", async ({ 
 test("Methods lists every section and the long form of every term", async ({ page }) => {
   await page.goto("/methods");
   await expect(page.getByRole("heading", { level: 2 })).toHaveCount(12);
-  await expect(page.locator("[data-term]")).toHaveCount(13);
+  await expect(page.locator("[data-term]")).toHaveCount(14);
   await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Statistics" }).click();
   await expect(page).toHaveURL(/#statistics$/);
 });

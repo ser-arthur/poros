@@ -19,6 +19,7 @@ const SECTIONS = [
 
 const TERM_SECTION: Readonly<Record<TermId, string>> = {
   lhs: "sampling",
+  mc: "sampling",
   seed: "sampling",
   runs: "sampling",
   percentiles: "statistics",

@@ -17,7 +17,7 @@ import { pairName, SHORT_NAMES } from "@/lib/labels";
 import { countText, fieldText, signed } from "@/lib/number";
 import { LIVE_RUN_LIMIT } from "@/lib/use-engine";
 import { Explainer, TermText } from "./explainer";
-import { Check, Close, Info, LatinHypercubeMark, Plus, SAMPLING_MARKS } from "./icons";
+import { Check, Close, Info, Plus, SAMPLING_MARKS } from "./icons";
 import { InputCard } from "./input-card";
 import { CorrelationMark } from "./marks";
 import { ErrorBox, Note, WarningBox } from "./messages";
@@ -321,9 +321,9 @@ function SimulationCard({ value, messages, dispatch }: { value: Case; messages: 
             );
           })}
         </div>
-        <div className="message note" data-tone="simulation" style={{ ["--tone" as string]: "var(--method)" }}>
-          <LatinHypercubeMark size={14} />
-          <TermText term="lhs" />
+        <div className="message note" data-tone="simulation" data-sampling-note={sampling} style={{ ["--tone" as string]: "var(--method)" }}>
+          <SamplingNoteMark sampling={sampling} />
+          <TermText term={sampling} />
         </div>
         {runs > LIVE_RUN_LIMIT && Number.isFinite(runs) && (
           <Note tone="simulation">Above {countText(LIVE_RUN_LIMIT)} runs, results update when you press Run.</Note>
@@ -333,6 +333,11 @@ function SimulationCard({ value, messages, dispatch }: { value: Case; messages: 
       </div>
     </section>
   );
+}
+
+function SamplingNoteMark({ sampling }: { sampling: Case["simulation"]["sampling"] }) {
+  const Mark = SAMPLING_MARKS[sampling];
+  return <Mark size={14} />;
 }
 
 function fieldTextWhole(value: number | undefined): string {

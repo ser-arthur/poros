@@ -29,10 +29,10 @@ describe("the Methods page", () => {
     expect(container.textContent).toContain(`It describes engine ${ENGINE_VERSION}.`);
   });
 
-  it("gives the long form of all thirteen one-liners", () => {
+  it("gives the long form of all fourteen one-liners", () => {
     const { container } = render(<Methods />);
     const terms = container.querySelectorAll("[data-term]");
-    expect(terms).toHaveLength(13);
+    expect(terms).toHaveLength(14);
     for (const id of TERM_IDS) {
       const entry = container.querySelector(`[data-term="${id}"]`)!;
       expect(entry.textContent).toContain(TERMS[id].text);

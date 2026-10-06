@@ -21,7 +21,7 @@ test("opens on the demo case and shows its percentiles to three significant figu
   await expect(page.locator("[data-settled=true]")).toBeVisible();
   await expect(page.locator("[data-provenance]")).toContainText("200,000 runs, seed 3, Latin Hypercube, engine 0.3.0");
   await expect(page.getByRole("tab").locator("svg")).toHaveCount(4);
-  await expect(page.locator("aside .card-head").locator("svg[data-mark=ntg], svg[data-mark=porosity], svg[data-mark=sw]")).toHaveCount(3);
+  await expect(page.locator("aside .card-head svg[data-input-mark]")).toHaveCount(6);
   await expect(page.locator("aside .card-head button svg[data-mark]")).toHaveCount(6);
 });
 
@@ -177,17 +177,23 @@ test("every chart renders with a data table behind it", async ({ page }) => {
   await expect(page.locator("[data-mini]")).toHaveCount(6);
 });
 
-test("the learning layer shows all thirteen one-liners", async ({ page }) => {
+test("the learning layer shows all fourteen one-liners, with the note for the chosen sampling method", async ({ page }) => {
   await page.goto("/");
   await settled(page);
-  const terms = await page
-    .locator("[data-term]")
-    .evaluateAll((elements) => elements.map((element) => [element.getAttribute("data-term"), element.textContent?.trim()]));
-  const found = new Set(terms.map(([term]) => term));
-  expect([...found].sort()).toEqual([...TERM_IDS].sort());
+  const read = () =>
+    page.locator("[data-term]").evaluateAll((elements) => elements.map((element) => [element.getAttribute("data-term"), element.textContent?.trim()]));
+  const first = await read();
+  const found = new Set(first.map(([term]) => term));
+  expect(found.has("lhs")).toBe(true);
+  expect(found.has("mc")).toBe(false);
+  await page.locator("aside").getByRole("radio", { name: "Monte Carlo" }).click();
+  await expect(page.locator("aside [data-sampling-note=mc] [data-term=mc]")).toHaveText(TERMS.mc.text);
+  const second = await read();
+  const all = [...first, ...second];
+  expect([...new Set(all.map(([term]) => term))].sort()).toEqual([...TERM_IDS].sort());
   for (const id of TERM_IDS)
     expect(
-      terms.some(([term, text]) => term === id && text?.includes(TERMS[id].text)),
+      all.some(([term, text]) => term === id && text?.includes(TERMS[id].text)),
       id,
     ).toBe(true);
 });
