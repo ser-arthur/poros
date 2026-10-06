@@ -17,7 +17,7 @@ import {
 } from "@poros/engine";
 import { DIST_LABELS, choicesFor, fieldMessages, fieldValue, fieldsOf, formOf, unitChoices, type CaseAction, type DistField } from "@/lib/case-state";
 import { INPUT_NOTES } from "@/lib/explainers";
-import { quantityText, unitLabel } from "@/lib/labels";
+import { quantityText, unitButtonLabel, unitLabel } from "@/lib/labels";
 import { Explainer, InfoButton } from "./explainer";
 import { Close } from "./icons";
 import { AreaMark, DensityMark, DistributionMark, Droplet, GrossThicknessMark, NetToGrossMark, PorosityMark, SaturationMark, ShrinkageMark } from "./marks";
@@ -65,7 +65,7 @@ export function InputCard({ k, input, prepared, messages, dispatch, onRemove }: 
         <div className="flex items-center gap-2">
           <MenuButton
             className="unit inline-flex h-[26px] items-center gap-1 rounded-full border border-transparent bg-transparent px-1.5 hover:border-line-4"
-            ariaLabel={`${name} unit: ${UNITS[input.unit].name}`}
+            ariaLabel={unitButtonLabel(name, input.unit)}
             value={input.unit}
             align="right"
             options={unitChoices(k).map((unit) => ({ value: unit, label: UNITS[unit].name, detail: UNITS[unit].label }))}

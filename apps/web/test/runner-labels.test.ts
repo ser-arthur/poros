@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_CASE, runCase } from "@poros/engine";
 import type { RunRequest } from "@poros/engine/worker";
 import { download } from "../src/lib/export";
-import { listOf, pairName, quantityText, unitLabel } from "../src/lib/labels";
+import { listOf, pairName, quantityText, unitButtonLabel, unitLabel } from "../src/lib/labels";
 import { workerRunner } from "../src/lib/runner";
 
 class FakeWorker {
@@ -76,6 +76,12 @@ describe("labels", () => {
     expect(quantityText(18.3, "percent")).toBe("18.3%");
     expect(quantityText(1.16, "rm3/Sm3")).toBe("1.16 rm³/Sm³");
     expect(unitLabel("unknown")).toBe("unknown");
+  });
+
+  it("names a unit button by the unit it shows first, then in full", () => {
+    expect(unitButtonLabel("Area", "km2")).toBe("Area unit: km², square kilometres");
+    expect(unitButtonLabel("Area", "acre")).toBe("Area unit: acres");
+    expect(unitButtonLabel("Boi", "rm3/Sm3")).toMatch(/^Boi unit: rm³\/Sm³, /);
   });
 });
 

@@ -70,7 +70,7 @@ function Header({ theme, onTheme }: { theme: Theme; onTheme: () => void }) {
       <div className="flex items-center gap-3">
         <button
           type="button"
-          className="info h-[34px] w-[34px] rounded-full border border-line-4"
+          className="info m-0 h-[34px] w-[34px] rounded-full border border-line-4"
           aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
           onClick={onTheme}
         >

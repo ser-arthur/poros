@@ -67,7 +67,7 @@ export function CaseBar({
         <CaseName value={value} dispatch={dispatch} />
         <div className="flex flex-wrap items-center gap-2" data-group="units">
           <MenuButton
-            ariaLabel={`Unit preset: ${PRESETS[value.units.preset].label}`}
+            ariaLabel={`Unit preset: ${PRESETS[value.units.preset].label} ${presetSummary(value.units.preset)}`}
             value={value.units.preset}
             options={(Object.keys(PRESETS) as PresetId[]).map((id) => ({
               value: id,
@@ -77,13 +77,13 @@ export function CaseBar({
             }))}
             onSelect={(preset) => dispatch({ type: "preset", preset })}
           >
-            {PRESETS[value.units.preset].label}
+            {PRESETS[value.units.preset].label}{" "}
             <span className="sub" data-preset-units>
               {presetSummary(value.units.preset)}
             </span>
           </MenuButton>
           <MenuButton
-            ariaLabel={`Output unit: ${UNITS[output].name}`}
+            ariaLabel={`Output ${UNITS[output].label}: ${UNITS[output].name}`}
             value={output}
             options={outputOptions}
             onSelect={(unit) => dispatch({ type: "output", unit })}
@@ -96,21 +96,21 @@ export function CaseBar({
           type="button"
           className="settings"
           onClick={onEditSettings}
-          aria-label={`${runsText}, ${seedText.toLowerCase()}, ${SAMPLING[sampling]}: edit in the Simulation card`}
+          aria-label={`${runsText} ${seedText} ${SAMPLING[sampling]}: edit in the Simulation card`}
           data-group="settings"
         >
-          <span className="part num">{runsText}</span>
-          <span className="rule" aria-hidden="true" />
-          <span className="part num">{seedText}</span>
-          <span className="rule" aria-hidden="true" />
+          <span className="part num">{runsText}</span> <span className="rule" aria-hidden="true" />
+          <span className="part num">{seedText}</span> <span className="rule" aria-hidden="true" />
           <span className="part method" data-sampling={sampling}>
             <Mark size={14} />
             {SAMPLING[sampling]}
           </span>
         </button>
       </div>
-      <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto" data-group="actions">
-        <StatusText status={status} runs={runs} onShowErrors={onShowErrors} />
+      <div className="flex w-full flex-wrap items-center gap-2 min-[1500px]:w-auto" data-group="actions">
+        <span className="flex w-full sm:w-auto sm:min-w-[168px] min-[1500px]:justify-end" data-status-slot>
+          <StatusText status={status} runs={runs} onShowErrors={onShowErrors} />
+        </span>
         <button type="button" className="cta h-11 basis-full sm:h-[34px] sm:basis-auto" onClick={onRun} disabled={!canRun}>
           {status.kind === "running" ? <Spinner size={12} /> : <Play />}
           Run

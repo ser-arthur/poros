@@ -24,7 +24,7 @@ describe("an input card", () => {
     expect((screen.getByLabelText("P90 (low)") as HTMLInputElement).value).toBe("10.61");
     expect((screen.getByLabelText("P50") as HTMLInputElement).value).toBe("14.55");
     expect((screen.getByLabelText("P10 (high)") as HTMLInputElement).value).toBe("19.95");
-    expect(screen.getByRole("button", { name: "Area unit: square kilometres" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Area unit: km², square kilometres" })).toBeTruthy();
     expect(screen.getByRole("img", { name: /Area range from P90 10\.6 km² to P10 20\.0 km²/ })).toBeTruthy();
   });
 
@@ -40,10 +40,10 @@ describe("an input card", () => {
 
   it("converts the values when the unit changes", () => {
     render(<Harness />);
-    fireEvent.click(screen.getByRole("button", { name: "Area unit: square kilometres" }));
+    fireEvent.click(screen.getByRole("button", { name: "Area unit: km², square kilometres" }));
     fireEvent.click(screen.getByRole("menuitemradio", { name: /hectares/ }));
     expect((screen.getByLabelText("P90 (low)") as HTMLInputElement).value).toBe("1061");
-    expect(screen.getByRole("button", { name: "Area unit: hectares" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Area unit: ha, hectares" })).toBeTruthy();
   });
 
   it("switches distribution and shows the matching fields", () => {

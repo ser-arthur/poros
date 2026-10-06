@@ -115,6 +115,7 @@ export function Compare() {
   const ready = shown.filter((item): item is typeof item & { values: Comparable } => item.values !== null);
   const done = shown.filter((item) => item.outcome && typeof item.outcome === "object").length;
   const running = done < shown.length;
+  const firstRun = running && ready.length === 0;
   const summary = ready.length > 0 && ready[0].entry.current ? summaryLine(ready.map((item) => ({ name: item.entry.name, values: item.values }))) : null;
 
   const remove = (id: string) => {
@@ -150,7 +151,7 @@ export function Compare() {
   const unitLabel = unit ? UNITS[unit].label : "";
 
   return (
-    <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-8 sm:px-8">
+    <main className="mx-auto flex min-h-[100svh] w-full max-w-[1240px] flex-col gap-6 px-4 py-8 sm:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0">
           <h1 className="m-0 text-[26px] font-medium">Compare scenarios</h1>
@@ -226,7 +227,7 @@ export function Compare() {
         </ExportContext.Provider>
       )}
 
-      {unit && shown.length > 0 && (
+      {unit && shown.length > 0 && !firstRun && (
         <div className="card overflow-x-auto">
           <table className="data-table min-w-[760px]" data-compare-table>
             <caption className="px-3.5 pt-3.5 text-[14px] font-medium text-ink-1">Results, {unitLabel}</caption>

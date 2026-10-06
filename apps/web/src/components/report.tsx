@@ -73,7 +73,7 @@ export function Report() {
 
   if (!state || !outcome) {
     return (
-      <main className="report mx-auto flex w-full max-w-[760px] flex-col gap-4 px-4 py-10" data-report="running">
+      <main className="report mx-auto flex min-h-[100svh] w-full max-w-[760px] flex-col gap-4 px-4 py-10" data-report="running">
         <p className="m-0 inline-flex items-center gap-2 text-ink-2" role="status">
           <Spinner />
           Running the case for the report

@@ -185,7 +185,7 @@ export function Workspace() {
           <ChevronRight />
         </button>
       </div>
-      <main className="flex flex-1 items-start gap-6 px-4 pb-12 pt-4 sm:px-8 lg:pt-6">
+      <main className="flex min-h-[100svh] flex-1 items-start gap-6 px-4 pb-12 pt-4 sm:px-8 lg:pt-6">
         <aside aria-label="Inputs" className="hidden w-[360px] shrink-0 lg:block xl:w-[400px]" data-panel-inputs>
           {panel}
         </aside>

@@ -34,6 +34,12 @@ export function unitLabel(unit: string): string {
   return UNITS[unit as keyof typeof UNITS]?.label ?? unit;
 }
 
+export function unitButtonLabel(name: string, unit: string): string {
+  const shown = unitLabel(unit);
+  const full = UNITS[unit as keyof typeof UNITS]?.name ?? unit;
+  return shown.toLowerCase() === full.toLowerCase() ? `${name} unit: ${shown}` : `${name} unit: ${shown}, ${full}`;
+}
+
 export function quantityText(value: number, unit: string): string {
   const number = formatNumber(value);
   if (unit === "fraction") return number;

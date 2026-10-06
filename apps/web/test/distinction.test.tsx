@@ -67,7 +67,7 @@ describe("messages inside an input card", () => {
 describe("the case bar", () => {
   it("shows the preset with its units and output in their own group", () => {
     bar();
-    const preset = screen.getByRole("button", { name: "Unit preset: UK" });
+    const preset = screen.getByRole("button", { name: "Unit preset: UK km² · m" });
     expect(preset.textContent).toContain("km² · m");
     expect(presetSummary("us")).toBe("acres · ft");
     expect(presetSummary("canada")).toBe("ha · m");
@@ -76,8 +76,8 @@ describe("the case bar", () => {
 
   it("gathers runs, seed and sampling in one strip that opens the Simulation card", () => {
     const props = bar();
-    const strip = screen.getByRole("button", { name: "200,000 runs, seed 3, Latin Hypercube: edit in the Simulation card" });
-    expect(strip.textContent).toBe("200,000 runsSeed 3Latin Hypercube");
+    const strip = screen.getByRole("button", { name: "200,000 runs Seed 3 Latin Hypercube: edit in the Simulation card" });
+    expect(strip.textContent).toBe("200,000 runs Seed 3 Latin Hypercube");
     expect(strip.querySelector("[data-sampling=lhs] svg")).not.toBeNull();
     fireEvent.click(strip);
     expect(props.onEditSettings).toHaveBeenCalledTimes(1);

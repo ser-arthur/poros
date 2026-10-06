@@ -111,7 +111,7 @@ test("a broken link says so and falls back to the demo", async ({ page }) => {
 test("switching to the US preset converts the inputs and keeps the result", async ({ page }) => {
   await page.goto("/");
   await settled(page);
-  await page.getByRole("button", { name: "Unit preset: UK" }).click();
+  await page.getByRole("button", { name: "Unit preset: UK km² · m" }).click();
   await page.getByRole("menuitemradio", { name: /^US/ }).click();
   const area = page.locator("aside [data-input=area]");
   await expect(area.getByRole("button", { name: "Area unit: acres" })).toBeVisible();

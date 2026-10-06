@@ -1,11 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
-const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"];
+const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function audit(page: Page, label: string) {
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
-  const found = results.violations.map(
+  const names = await new AxeBuilder({ page }).withRules(["label-content-name-mismatch"]).analyze();
+  const found = [...results.violations, ...names.violations].map(
     (v) =>
       `${v.id} (${v.impact}): ${v.nodes
         .map((n) => n.target.join(" "))

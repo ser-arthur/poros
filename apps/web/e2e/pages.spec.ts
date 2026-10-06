@@ -115,3 +115,36 @@ test.describe("at phone width", () => {
     });
   }
 });
+
+async function layoutShift(page: Page): Promise<number> {
+  return page.evaluate(
+    () =>
+      new Promise<number>((resolve) => {
+        let total = 0;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as (PerformanceEntry & { value: number; hadRecentInput: boolean })[]) {
+            if (!entry.hadRecentInput) total += entry.value;
+          }
+        }).observe({ type: "layout-shift", buffered: true });
+        setTimeout(() => resolve(total), 300);
+      }),
+  );
+}
+
+for (const viewport of [
+  { width: 1440, height: 1000 },
+  { width: 412, height: 823 },
+]) {
+  test(`the workspace, Compare and the report hold their layout while results arrive, ${viewport.width} px wide`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
+    expect(await layoutShift(page)).toBeLessThan(0.05);
+    await page.goto("/compare");
+    await expect(page.locator("[data-compare-table] tbody tr").first().locator("td").nth(3)).toBeVisible({ timeout: 60_000 });
+    expect(await layoutShift(page)).toBeLessThan(0.05);
+    await page.goto("/report");
+    await expect(page.locator("[data-report=ready]")).toBeVisible({ timeout: 60_000 });
+    expect(await layoutShift(page)).toBeLessThan(0.05);
+  });
+}
