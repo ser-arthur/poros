@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import packageJson from "../package.json";
+import recorded from "./fixtures/demo-summary.json";
 import { DEMO_CASE } from "../src/cases";
 import { DISPLAY_SAMPLE, notSettledWarning, runCase, transferables, type RunResult } from "../src/run";
 import { convert } from "../src/units";
@@ -36,6 +37,16 @@ describe("running a case", () => {
     expect(result.name).toBe("EG556N demo field");
     expect(result.runs).toBe(200_000);
     expect(result.values).toHaveLength(200_000);
+  });
+
+  it("reproduces the recorded demo results bit for bit", () => {
+    expect(recorded.engineVersion).toBe(ENGINE_VERSION);
+    expect(result.summary.p90).toBe(recorded.p90);
+    expect(result.summary.p50).toBe(recorded.p50);
+    expect(result.summary.p10).toBe(recorded.p10);
+    expect(result.summary.mean).toBe(recorded.mean);
+    expect(result.summary.sd).toBe(recorded.sd);
+    expect(result.sensitivity.deterministic).toBe(recorded.deterministic);
   });
 
   it("agrees with the NumPy reference for the demo case within 1%", () => {
@@ -170,5 +181,42 @@ describe("failures and warnings", () => {
     const volume = run({ ...c, units: { preset: "uk", output: "e6Sm3" } });
     expect(result.unit).toBe("Mt");
     expect(result.summary.p50).toBeCloseTo((volume.summary.p50 * 850) / 1000, 9);
+  });
+});
+
+describe("full input columns for export", () => {
+  const small: Case = { ...DEMO_CASE, simulation: { runs: 20_000, seed: 3, sampling: "lhs" } };
+  const plain = run(small);
+  const withColumns = runCase(small, { columns: true });
+
+  it("leaves them out unless asked", () => {
+    expect(plain.columns).toBeUndefined();
+  });
+
+  it("returns every sampled input for every run in its entered unit without changing the results", () => {
+    if (!withColumns.ok) throw new Error("run failed");
+    const columns = withColumns.columns!;
+    expect(Object.keys(columns).sort()).toEqual(["area", "boi", "grossThickness", "ntg", "porosity", "sw"]);
+    for (const column of Object.values(columns)) expect(column).toHaveLength(20_000);
+    expect(Array.from(withColumns.values)).toEqual(Array.from(plain.values));
+    for (const key of ["area", "porosity", "boi"] as const) {
+      expect(Array.from(columns[key]!.subarray(0, DISPLAY_SAMPLE))).toEqual(Array.from(plain.inputs[key]!.display));
+    }
+  });
+
+  it("hands the columns to the worker transfer list", () => {
+    if (!withColumns.ok) throw new Error("run failed");
+    const buffers = transferables(withColumns);
+    for (const column of Object.values(withColumns.columns!)) expect(buffers).toContain(column.buffer);
+  });
+
+  it("rebuilds STOIIP from the exported columns", () => {
+    if (!withColumns.ok) throw new Error("run failed");
+    const { area, grossThickness, ntg, porosity, sw, boi } = withColumns.columns as Record<"area" | "grossThickness" | "ntg" | "porosity" | "sw" | "boi", Float64Array>;
+    const perMMSTB = 1e6 * 0.158987294928;
+    for (const i of [0, 1, 7_777, 19_999]) {
+      const rebuilt = (area[i] * 1e6 * grossThickness[i] * ntg[i] * porosity[i] * (1 - sw[i])) / boi[i] / perMMSTB;
+      expect(relative(rebuilt, withColumns.values[i])).toBeLessThan(1e-12);
+    }
   });
 });

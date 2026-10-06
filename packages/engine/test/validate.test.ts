@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_CASE } from "../src/cases";
-import { formatNumber } from "../src/units";
+import { formatCount, formatPercent } from "../src/units";
 import { validateCase } from "../src/validate";
 import type { Case, Message } from "../src/types";
 
@@ -61,7 +61,7 @@ describe("blocking rules", () => {
           c.inputs.porosity.dist = { type: "beta", p90: 18.3, p10: 127.9 };
         },
         "inputs.porosity.dist.p10",
-        "Porosity: P10 (high) must lie between 0 and 100% (entered 128%).",
+        "Porosity: P10 (high) must lie between 0 and 100% (entered 127.9%).",
       ],
       [
         (c) => (c.inputs.boi.dist = { type: "triangular", min: 0.95, mode: 1.1, max: 1.2 }),
@@ -249,7 +249,7 @@ describe("warnings", () => {
     expect(warning.field).toBe("simulation.runs");
     expect(warning.text).toMatch(/^The run has not settled: the widest interval is ±\d+(\.\d+)?%\. About [\d,]+ runs would settle it\.$/);
     expect(warning.text).toBe(
-      `The run has not settled: the widest interval is ±${formatNumber(result.settled.widest * 100)}%. About ${formatNumber(result.settled.suggestedRuns!)} runs would settle it.`,
+      `The run has not settled: the widest interval is ±${formatPercent(result.settled.widest)}. About ${formatCount(result.settled.suggestedRuns!)} runs would settle it.`,
     );
   });
 

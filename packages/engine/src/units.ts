@@ -203,21 +203,38 @@ const SIGNIFICANT = new Intl.NumberFormat("en-GB", {
   minimumSignificantDigits: 3,
   maximumSignificantDigits: 3,
 });
+const ONE_DECIMAL = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const WHOLE = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 });
+const TWO_SIGNIFICANT = new Intl.NumberFormat("en-GB", { minimumSignificantDigits: 2, maximumSignificantDigits: 2 });
+
+export const ONE_DECIMAL_FROM = 10;
+export const WHOLE_FROM = 1_000_000;
+
+const minus = (text: string) => text.replace("-", "−");
 
 export function formatNumber(value: number): string {
   if (Number.isNaN(value)) return "not a number";
   if (!Number.isFinite(value)) return value > 0 ? "∞" : "−∞";
-  return SIGNIFICANT.format(value === 0 ? 0 : value).replace("-", "−");
+  const v = value === 0 ? 0 : value;
+  const size = Math.abs(Math.round(v * 10) / 10);
+  if (size >= WHOLE_FROM) return minus(WHOLE.format(v));
+  if (Math.abs(v) >= ONE_DECIMAL_FROM) return minus(ONE_DECIMAL.format(v));
+  return minus(SIGNIFICANT.format(v));
 }
 
 const COUNT = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
 
 export function formatCount(value: number): string {
-  return COUNT.format(value).replace("-", "−");
+  return minus(COUNT.format(value));
 }
 
 export function formatPercent(share: number): string {
-  return `${formatNumber(share * 100)}%`;
+  if (Number.isNaN(share)) return "not a number";
+  if (!Number.isFinite(share)) return share > 0 ? "∞" : "−∞";
+  const percent = share * 100;
+  if (percent === 0) return "0%";
+  const text = Math.abs(percent) >= 0.995 ? ONE_DECIMAL.format(percent) : TWO_SIGNIFICANT.format(percent);
+  return `${minus(text)}%`;
 }
 
 export function formatQuantity(value: number, unit: UnitId): string {

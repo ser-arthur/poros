@@ -22,7 +22,7 @@ import {
   type Settled,
   type Summary,
 } from "./statistics";
-import { PRESETS, formatNumber, formatPercent } from "./units";
+import { PRESETS, formatCount, formatPercent } from "./units";
 import { validateCase, type Prepared } from "./validate";
 import { ENGINE_VERSION } from "./version";
 import { ALL_KEYS, INPUT_KEYS, type Case, type CorrelatableKey, type Message, type OutputUnit, type Sampling } from "./types";
@@ -37,6 +37,8 @@ export type InputResult = {
   excluded: number;
   display: Float64Array;
 };
+
+export type RunOptions = { columns?: boolean };
 
 export type AchievedCorrelation = { a: CorrelatableKey; b: CorrelatableKey; target: number; achieved: number };
 
@@ -61,6 +63,7 @@ export type RunResult = {
   sensitivity: Sensitivity;
   correlations: AchievedCorrelation[];
   inputs: Partial<Record<CorrelatableKey, InputResult>>;
+  columns?: Partial<Record<CorrelatableKey, Float64Array>>;
   warnings: Message[];
   elapsedMs: number;
 };
@@ -111,11 +114,11 @@ export function notSettledWarning(settled: Settled): Message | null {
     severity: "warning",
     rule: "not-settled",
     field: "simulation.runs",
-    text: `The run has not settled: the widest interval is ±${formatPercent(settled.widest)}. About ${formatNumber(settled.suggestedRuns!)} runs would settle it.`,
+    text: `The run has not settled: the widest interval is ±${formatPercent(settled.widest)}. About ${formatCount(settled.suggestedRuns!)} runs would settle it.`,
   };
 }
 
-export function runPrepared(c: Case, prepared: Prepared, warnings: Message[] = []): RunResult {
+export function runPrepared(c: Case, prepared: Prepared, warnings: Message[] = [], options: RunOptions = {}): RunResult {
   const started = performance.now();
   const { runs, seed, sampling } = c.simulation;
   const columns = sampleColumns(prepared, runs, seed, sampling);
@@ -168,6 +171,7 @@ export function runPrepared(c: Case, prepared: Prepared, warnings: Message[] = [
   }
 
   const settledWarning = notSettledWarning(settled);
+  const entered = options.columns ? enteredColumns(columns, prepared) : undefined;
   return {
     ok: true,
     engineVersion: ENGINE_VERSION,
@@ -189,17 +193,29 @@ export function runPrepared(c: Case, prepared: Prepared, warnings: Message[] = [
     sensitivity,
     correlations,
     inputs,
+    ...(entered ? { columns: entered } : {}),
     warnings: settledWarning ? [...warnings, settledWarning] : warnings,
     elapsedMs: performance.now() - started,
   };
 }
 
-export function runCase(c: Case): RunResult | RunFailure {
+function enteredColumns(columns: Map<CorrelatableKey, Float64Array>, prepared: Prepared): Partial<Record<CorrelatableKey, Float64Array>> {
+  const out: Partial<Record<CorrelatableKey, Float64Array>> = {};
+  for (const [key, column] of columns) {
+    const factor = prepared.inputs[key]!.factor;
+    const values = new Float64Array(column.length);
+    for (let i = 0; i < column.length; i++) values[i] = column[i] / factor;
+    out[key] = values;
+  }
+  return out;
+}
+
+export function runCase(c: Case, options: RunOptions = {}): RunResult | RunFailure {
   const validation = validateCase(c);
   if (!validation.ok || !validation.prepared) {
     return { ok: false, engineVersion: ENGINE_VERSION, errors: validation.errors, warnings: validation.warnings };
   }
-  return runPrepared(c, validation.prepared, validation.warnings);
+  return runPrepared(c, validation.prepared, validation.warnings, options);
 }
 
 export function transferables(result: RunResult | RunFailure): ArrayBuffer[] {
@@ -213,6 +229,7 @@ export function transferables(result: RunResult | RunFailure): ArrayBuffer[] {
     result.histogram.counts,
     result.histogram.share,
     ...Object.values(result.inputs).map((input) => input!.display),
+    ...Object.values(result.columns ?? {}),
   ].map((array) => array.buffer as ArrayBuffer);
   return [...new Set(buffers)];
 }

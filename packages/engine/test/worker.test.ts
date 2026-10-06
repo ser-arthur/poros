@@ -26,4 +26,14 @@ describe("worker entry", () => {
     expect(posted[0].id).toBe(8);
     expect(posted[0].result.ok).toBe(false);
   });
+
+  it("returns every input column when the request asks for them", async () => {
+    const { handle } = await import("../src/worker");
+    const posted: [RunResponse, ArrayBuffer[]][] = [];
+    handle({ id: 9, case: { ...DEMO_CASE, simulation: { runs: 2_000, seed: 3, sampling: "mc" } }, columns: true }, (message, transfer) => posted.push([message, transfer]));
+    const [message, transfer] = posted[0];
+    if (!message.result.ok) throw new Error("run failed");
+    expect(message.result.columns!.area).toHaveLength(2_000);
+    expect(transfer).toContain(message.result.columns!.area!.buffer);
+  });
 });

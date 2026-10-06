@@ -11,6 +11,7 @@ import {
   convert,
   defaultUnitFor,
   formatNumber,
+  formatPercent,
   formatQuantity,
   fromSI,
   isMassUnit,
@@ -136,12 +137,20 @@ describe("display formatting", () => {
   const cases: [number, string][] = [
     [19.95, "20.0"],
     [9.995, "10.0"],
-    [1_234_567, "1,230,000"],
+    [9.96, "9.96"],
+    [10, "10.0"],
+    [105.0275, "105.0"],
+    [196.94, "196.9"],
+    [347.502, "347.5"],
+    [999.95, "1,000.0"],
+    [12_345.67, "12,345.7"],
+    [999_999.96, "1,000,000"],
+    [1_234_567, "1,234,567"],
     [2, "2.00"],
-    [196.94, "197"],
+    [3.3071, "3.31"],
     [0.00123456, "0.00123"],
     [-0.5, "−0.500"],
-    [999.5, "1,000"],
+    [-25.64, "−25.6"],
   ];
 
   it.each(cases)("shows %d as %s", (value, shown) => {
@@ -161,9 +170,21 @@ describe("display formatting", () => {
     expect(formatNumber(Number.NaN)).toBe("not a number");
   });
 
+  it("shows percentages to one decimal place, and two significant figures below 1%", () => {
+    expect(formatPercent(0.294)).toBe("29.4%");
+    expect(formatPercent(0.047)).toBe("4.7%");
+    expect(formatPercent(0.01)).toBe("1.0%");
+    expect(formatPercent(0.0069)).toBe("0.69%");
+    expect(formatPercent(0.00103)).toBe("0.10%");
+    expect(formatPercent(-0.256)).toBe("−25.6%");
+    expect(formatPercent(0)).toBe("0%");
+    expect(formatPercent(Number.NaN)).toBe("not a number");
+    expect(formatPercent(Infinity)).toBe("∞");
+  });
+
   it("puts the unit label beside every quantity", () => {
     expect(formatQuantity(19.95, "km2")).toBe("20.0 km²");
-    expect(formatQuantity(196.94, "MMSTB")).toBe("197 MMSTB");
+    expect(formatQuantity(196.94, "MMSTB")).toBe("196.9 MMSTB");
     expect(formatQuantity(0.229, "fraction")).toBe("0.229");
     expect(formatQuantity(22.9, "percent")).toBe("22.9%");
     expect(formatQuantity(3.81, "Mt")).toBe("3.81 Mt");

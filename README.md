@@ -6,29 +6,35 @@ Probabilistic volumetrics for oil in place. Poros runs a Monte Carlo or Latin Hy
 STOIIP = A · h · NTG · φ · (1 − Sw) / Boi
 ```
 
-This first build step delivers the engine and its tests. The web app follows in the next step and imports the engine as a package.
+Build steps 1 to 4 deliver the engine and the web app: the workspace that edits a case, runs it in a Web Worker and draws every result; the Compare, Benchmarks and Methods pages; chart and report exports; and the accessibility, units and reproducibility checks.
 
 ## Repository
 
 | Path | Holds |
 | --- | --- |
 | `packages/engine` | The TypeScript engine: case schema, units, sampling, correlation, statistics, sensitivity, validation, the run entry point, its Web Worker wrapper and the benchmark fixtures |
+| `apps/web` | The Next.js app: the workspace with its nine charts, share links and exports, and the Compare, Benchmarks and Methods pages |
 | `reference` | An independent NumPy and SciPy implementation used only as a test tool |
-| `.github/workflows/ci.yml` | Type checks, tests with a 95% line coverage gate, timing tests and the reference check |
+| `.github/workflows/ci.yml` | Engine type checks, tests with a 95% line coverage gate and timing tests; the reference check; web type checks, unit tests with a 90% gate, the production build and the browser tests |
 
 ## Requirements
 
 - Node.js 20.9 or later (22 recommended) and npm 10 or later
 - Python 3.11 or later with NumPy and SciPy, for the reference only
+- Playwright's Chromium for the browser tests: `npx playwright install chromium` once, or point `CHROMIUM_PATH` at an existing Chromium
 
 ## Commands
 
 | Command | Does |
 | --- | --- |
 | `npm ci` | Installs exactly the versions in the lockfile |
-| `npm run typecheck` | Type checks the engine and its tests |
-| `npm test` | Runs every engine test |
-| `npm run coverage` | Runs the tests and fails below 95% line coverage |
+| `npm run dev` | Starts the workspace at http://localhost:3000 |
+| `npm run build` | Builds the workspace for production |
+| `npm run typecheck` | Type checks the engine, the web app and all their tests |
+| `npm test` | Runs every engine and web unit test |
+| `npm run coverage` | Runs the tests and fails below 95% line coverage for the engine or 90% for the web logic |
+| `npm run e2e` | Runs the browser tests in Chromium against the production build (run `npm run build` first) |
+| `ALL_BROWSERS=1 npm run e2e` | Adds the reproducibility checks in Firefox and WebKit (run `npx playwright install firefox webkit` once) |
 | `npm run timing` | Times the full engine on the demo case, alone and uninstrumented |
 | `npm run benchmarks` | Runs the ten benchmark fixtures with a verdict per check |
 | `python reference/fixtures.py` | Runs every fixture through the NumPy reference and checks its recorded values and verdicts |
@@ -47,8 +53,43 @@ This first build step delivers the engine and its tests. The web app follows in 
 | `statistics` | Percentiles, mean, sd, intervals, settling, exceedance, histogram, log-probability, convergence, ranks | Matches NumPy on fixed arrays to 1e-12 |
 | `sensitivity` | Swing tornado, rank correlations, variance contributions, spider series | (6/π)·asin(ρ/2) within 0.005 for an independent lognormal product |
 | `validate` | Eight blocking rules and five warnings | One test per rule, each asserting the exact message |
-| `run` | Runs a case and stamps the result with the engine version | Bit-identical repeats; worker messages carry the transferable buffers |
+| `run` | Runs a case and stamps the result with the engine version; on request returns every sampled input for export | Bit-identical repeats; worker messages carry the transferable buffers; exported columns rebuild STOIIP to 1e-12 |
 | `benchmark` | Ten fixtures, tolerance bands and verdicts | All ten fixtures return their expected verdicts |
+
+## Web app
+
+Four pages share one header, footer and theme switch:
+
+| Route | Page |
+| --- | --- |
+| `/` | The workspace: inputs in formula order on the left, results and four chart tabs on the right, and a drawer for the inputs below 1,024 px |
+| `/compare` | The current case and up to three saved ones, run in the worker, with overlaid exceedance curves and a side-by-side table that names what differs |
+| `/benchmarks` | All ten fixtures run live in the browser, each with its verdicts, a comparison chart and the evidence behind any disagreement |
+| `/methods` | Every formula, constant, percentile definition and source, and the long form of each one-liner |
+| `/report` | A printable report of the case in the link: results, inputs, warnings and six charts, laid out for A4 |
+
+In the workspace:
+
+| Part | Behaviour |
+| --- | --- |
+| Engine worker | Every run happens in a Web Worker loaded from `@poros/engine/worker`, so the page never blocks. A newer edit replaces any queued run; results arrive as transferred typed arrays. |
+| Live runs | Up to 100,000 runs the case re-runs 300 ms after the last edit. Above that, Run updates it. The demo runs on arrival at any size. Older results stay on screen, dimmed, until new ones arrive. |
+| Validation | The engine's validator runs on every edit. A blocking error marks the field, shows the exact message, disables Run and Share and labels the results as belonging to the last valid case. |
+| Units | Switching the preset or an input's unit converts the entered values exactly, so the physical result does not change. |
+| Distributions | Switching distribution seeds the new one from the current effective P90, P50 and P10, held inside physical limits. |
+| Share, save and export | Share copies a link holding the whole case in the address hash. Save keeps the case for Compare, in this browser. Export saves the case file or every run as CSV, with every input and the result at full precision and the standard conditions in the header. |
+| Learning layer | All thirteen one-liners from the decision log appear beside their terms. |
+| Themes | Dark by default; light for print and on request, remembered per browser. |
+
+Charts are SVG drawn from the result arrays with d3 scales, except the input-against-STOIIP scatter, which is drawn on canvas from the 5,000-run display sample. Every chart has hover read-outs and a data table, and exports as a self-contained SVG with IBM Plex embedded, a PNG at twice screen resolution, or its data as CSV with the case, the standard conditions and the case link as comment lines.
+
+## Quality checks
+
+| Check | How |
+| --- | --- |
+| Accessibility | An axe audit against WCAG 2.1 A and AA on every page and result tab, in both themes and in the phone drawer, must find zero violations. Axe cannot judge contrast for text inside SVG charts; those colours are fixed tokens checked by hand: 5.9:1 for secondary text on black and 5.4:1 on paper. |
+| Units | In all five presets, the scan counts 7 numbers in the results, 18 entry fields and 12 tornado input values, and checks the unit beside every one, the unit chip, the axis title and the stated standard conditions. |
+| Reproducibility | The demo case must reproduce the engine's recorded results bit for bit in Node and to 1e-9 in the browser, and a share link must reproduce identical results in a fresh browser context. CI runs these in Chromium, Firefox and WebKit. |
 
 ## Measured performance
 
@@ -86,4 +127,4 @@ A value is marked as disagreeing with its publication only when the engine and t
 - The normal quantile is Wichura's AS241, the algorithm R uses, accurate to about 1e-16 across the whole range.
 - Correlations are Spearman rank targets, met by Iman–Conover reordering on its own random stream.
 - Percentiles use Hyndman–Fan type 7; each carries a 99.9% order-statistic interval, and a run is settled when every interval is within ±1%.
-- Every number on screen passes through one formatter set to three significant figures.
+- Every number on screen passes through one formatter: one decimal place from 10 upwards, three significant figures below 10, whole numbers from a million, and percentages to one decimal place.

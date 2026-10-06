@@ -1,7 +1,7 @@
 import { runCase, transferables, type RunFailure, type RunResult } from "./run";
 import type { Case } from "./types";
 
-export type RunRequest = { id: number; case: Case };
+export type RunRequest = { id: number; case: Case; columns?: boolean };
 export type RunResponse = { id: number; result: RunResult | RunFailure };
 
 type Scope = {
@@ -10,7 +10,7 @@ type Scope = {
 };
 
 export function handle(request: RunRequest, post: Scope["postMessage"]): void {
-  const result = runCase(request.case);
+  const result = runCase(request.case, { columns: request.columns === true });
   post({ id: request.id, result }, transferables(result));
 }
 

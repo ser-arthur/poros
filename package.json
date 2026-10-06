@@ -3,16 +3,21 @@
   "private": true,
   "description": "Probabilistic volumetrics: stock-tank oil initially in place, simulated in the browser.",
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "apps/*"
   ],
   "engines": {
     "node": ">=20.9.0"
   },
   "scripts": {
-    "test": "npm run test --workspaces",
-    "coverage": "npm run coverage --workspaces",
-    "timing": "npm run timing --workspaces",
-    "typecheck": "npm run typecheck --workspaces",
+    "dev": "npm run dev --workspace @poros/web",
+    "build": "npm run build --workspace @poros/web",
+    "start": "npm run start --workspace @poros/web",
+    "test": "npm run test --workspaces --if-present",
+    "coverage": "npm run coverage --workspaces --if-present",
+    "timing": "npm run timing --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "e2e": "npm run e2e --workspace @poros/web",
     "benchmarks": "npm run benchmarks --workspace @poros/engine"
   }
 }

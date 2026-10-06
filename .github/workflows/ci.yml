@@ -18,9 +18,27 @@ jobs:
           node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run coverage
-      - run: npm run timing
+      - run: npm run typecheck --workspace @poros/engine
+      - run: npm run coverage --workspace @poros/engine
+      - run: npm run timing --workspace @poros/engine
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck --workspace @poros/web
+      - run: npm run coverage --workspace @poros/web
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium firefox webkit
+        working-directory: apps/web
+      - run: npm run e2e
+        env:
+          ALL_BROWSERS: "1"
 
   reference:
     runs-on: ubuntu-latest
