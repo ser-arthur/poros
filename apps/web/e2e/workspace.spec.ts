@@ -209,10 +209,11 @@ test("the theme switches to light and is remembered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
 });
 
-test("on desktop the case bar stays in view and the inputs scroll on their own", async ({ page }) => {
+test("on desktop the header and case bar stay in view and the inputs scroll on their own", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/workspace");
   await settled(page);
+  const header = page.locator("[data-site-header]");
   const bar = page.locator("[data-case-bar]");
   const pane = page.locator("[data-pane=inputs]");
   await expect(pane).toHaveAttribute("data-more-below", "");
@@ -220,7 +221,9 @@ test("on desktop the case bar stays in view and the inputs scroll on their own",
   await page.mouse.move(900, 700);
   await page.mouse.wheel(0, 600);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
-  expect((await bar.boundingBox())!.y).toBe(0);
+  const headerBox = (await header.boundingBox())!;
+  expect(headerBox.y).toBe(0);
+  expect(Math.round((await bar.boundingBox())!.y)).toBe(Math.round(headerBox.height));
   const scrollY = await page.evaluate(() => window.scrollY);
   const box = (await pane.boundingBox())!;
   expect(box.y + box.height).toBeLessThanOrEqual(900);
@@ -234,6 +237,12 @@ test("on desktop the case bar stays in view and the inputs scroll on their own",
   const after = (await pane.boundingBox())!;
   expect(menu.y).toBeGreaterThanOrEqual(after.y);
   expect(menu.y + menu.height).toBeLessThanOrEqual(after.y + after.height);
+  await page.keyboard.press("Escape");
+  await page.mouse.move(900, 700);
+  await page.mouse.wheel(0, 2000);
+  await expect.poll(async () => Math.round((await header.boundingBox())!.y)).toBe(0);
+  await page.goto("/methods");
+  expect(await header.evaluate((element) => getComputedStyle(element).position)).toBe("static");
 });
 
 test("on desktop the inputs scroll to their very end on their own, wherever the page is", async ({ page }) => {
@@ -289,6 +298,7 @@ test.describe("at phone width", () => {
     }
     await expect(page.locator("aside[aria-label=Inputs]")).toBeHidden();
     expect(await page.locator("[data-case-bar]").evaluate((element) => getComputedStyle(element).position)).toBe("static");
+    expect(await page.locator("[data-site-header]").evaluate((element) => getComputedStyle(element).position)).toBe("static");
     await page.getByRole("button", { name: /Edit inputs/ }).click();
     const drawer = page.getByRole("dialog", { name: "Inputs" });
     await expect(drawer).toBeVisible();

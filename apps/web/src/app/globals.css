@@ -317,8 +317,8 @@
   @media (min-width: 1024px) {
     .pane {
       position: sticky;
-      top: calc(var(--case-bar-h) + 24px);
-      max-height: var(--pane-room, calc(100svh - var(--case-bar-h) - 48px));
+      top: calc(var(--site-header-h, 0px) + var(--case-bar-h) + 24px);
+      max-height: var(--pane-room, calc(100svh - var(--site-header-h, 0px) - var(--case-bar-h) - 48px));
       padding-bottom: 8px;
       overflow-y: auto;
       overscroll-behavior: contain;

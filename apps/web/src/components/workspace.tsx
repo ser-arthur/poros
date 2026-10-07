@@ -34,7 +34,14 @@ export function Workspace() {
     const bar = root.current?.querySelector<HTMLElement>("[data-case-bar]");
     if (!bar) return;
     const pane = root.current?.querySelector<HTMLElement>("[data-pane=inputs]");
-    const measure = () => root.current?.style.setProperty("--case-bar-h", `${Math.round(bar.getBoundingClientRect().height)}px`);
+    const header = document.querySelector<HTMLElement>("[data-site-header]");
+    const measure = () => {
+      const host = root.current;
+      if (!host) return;
+      host.style.setProperty("--case-bar-h", `${Math.round(bar.getBoundingClientRect().height)}px`);
+      const pinned = header !== null && getComputedStyle(header).position === "sticky";
+      host.style.setProperty("--site-header-h", pinned ? `${Math.round(header.getBoundingClientRect().height)}px` : "0px");
+    };
     const edges = () => {
       if (!pane) return;
       pane.toggleAttribute("data-more-above", pane.scrollTop > 1);
@@ -72,19 +79,20 @@ export function Workspace() {
     update();
     const observer = new ResizeObserver(update);
     observer.observe(bar);
+    if (header) observer.observe(header);
     if (pane) {
       observer.observe(pane);
       if (pane.firstElementChild) observer.observe(pane.firstElementChild);
       pane.addEventListener("scroll", edges, { passive: true });
     }
     window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule);
+    window.addEventListener("resize", update);
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
       pane?.removeEventListener("scroll", edges);
       window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
+      window.removeEventListener("resize", update);
     };
   }, []);
 

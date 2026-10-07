@@ -64,7 +64,7 @@ export function CaseBar({
   return (
     <section
       aria-label="Case"
-      className="flex flex-wrap items-center justify-between gap-4 border-b border-line-1 bg-ground px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-[35]"
+      className="flex flex-wrap items-center justify-between gap-4 border-b border-line-1 bg-ground px-4 py-4 sm:px-8 lg:sticky lg:top-[var(--site-header-h,0px)] lg:z-[35]"
       data-case-bar
     >
       <div className="flex min-w-0 flex-wrap items-center gap-x-[18px] gap-y-2.5">

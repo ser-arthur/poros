@@ -52,8 +52,12 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
 function Header({ theme, onTheme }: { theme: Theme; onTheme: () => void }) {
   const pathname = usePathname();
+  const pinned = pathname === "/workspace";
   return (
-    <header className="no-print flex flex-wrap items-center justify-between gap-x-5 border-b border-line-1 px-4 py-2 sm:px-8 sm:py-3">
+    <header
+      className={`no-print flex flex-wrap items-center justify-between gap-x-5 border-b border-line-1 bg-ground px-4 py-2 sm:px-8 sm:py-3${pinned ? " lg:sticky lg:top-0 lg:z-40" : ""}`}
+      data-site-header
+    >
       <div className="flex items-center gap-3.5">
         <Link href="/" aria-label="Poros home" className="flex py-3 text-ink-1 sm:py-0">
           <Wordmark />
