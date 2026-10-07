@@ -1,9 +1,11 @@
 import type { ReactNode } from "react";
-import { ENGINE_VERSION, PRESETS, UNITS, type PresetId } from "@poros/engine";
+import { ENGINE_VERSION, PRESETS, UNITS, VOLVE_CASE, formatCount, type PresetId } from "@poros/engine";
 import { TERMS, TERM_IDS, type TermId } from "@/lib/explainers";
+import { VOLVE_REFERENCES, VOLVE_RESULT, VOLVE_SOURCES, volveRows } from "@/lib/volve";
 
 const SECTIONS = [
   { id: "model", label: "The model" },
+  { id: "volve", label: "The Volve case" },
   { id: "distributions", label: "Distributions" },
   { id: "limits", label: "Physical limits" },
   { id: "units", label: "Units and constants" },
@@ -146,17 +148,60 @@ export function Methods() {
             reservoir oil. Gross thickness is the full reservoir interval; net-to-gross then removes the non-reservoir part. Oil saturation is 1 − Sw.
           </P>
           <Table
-            head={["Input", "Demo shape", "Physical limits", "Units offered"]}
+            head={["Input", "Volve case", "Physical limits", "Units offered"]}
             rows={[
               ["Area, A", "Lognormal", "above 0", "m², km², ha, acres, ft², mi²"],
-              ["Gross thickness, h", "Lognormal", "above 0", "m, ft"],
-              ["Net-to-gross, NTG", "Beta", "0 to 1", "fraction, %"],
-              ["Porosity, φ", "Beta", "0 to 1", "fraction, %"],
-              ["Water saturation, Sw", "Beta", "0 to 1", "fraction, %"],
-              ["Formation volume factor, Boi", "Triangular", "1.0 or above", "rm³/Sm³, rb/STB"],
-              ["Oil density, ρo (optional)", "As entered", "above 0", "kg/m³, t/m³, SG"],
+              ["Gross thickness, h", "PERT", "above 0", "m, ft"],
+              ["Net-to-gross, NTG", "PERT", "0 to 1", "fraction, %"],
+              ["Porosity, φ", "PERT", "0 to 1", "fraction, %"],
+              ["Water saturation, Sw", "PERT", "0 to 1", "fraction, %"],
+              ["Formation volume factor, Boi", "PERT", "1.0 or above", "rm³/Sm³, rb/STB"],
+              ["Oil density, ρo (optional)", "Not entered", "above 0", "kg/m³, t/m³, SG"],
             ]}
           />
+        </Section>
+
+        <Section id="volve" title="The Volve case">
+          <P>
+            Poros opens on Volve, an oil field in the Norwegian North Sea that Equinor produced from 2008 to 2016 and then released as open data. The oil lies
+            in the Hugin Formation, a Middle Jurassic sandstone about 2,750 to 3,120 m below sea level.
+          </P>
+          <P>
+            Area is measured on Equinor&apos;s map of the field, and thickness comes from Statoil&apos;s 1993 report on the discovery well. The other four
+            inputs come from the operator&apos;s own simulation model, read from the printed output of its last run in September 2016. Each of those ranges runs
+            from the lowest to the highest region average in the model, widened where a published value falls outside it, and the most likely value is the field
+            average. Every value comes from its source; none was adjusted to bring the result closer to the Directorate&apos;s figure.
+          </P>
+          <Table head={["Input", "Entered", "Basis"]} rows={volveRows().map((row) => [row.input, row.entered, row.basis])} />
+          <P>
+            At {formatCount(VOLVE_CASE.simulation.runs)} Latin Hypercube runs the case gives P90 <M>{VOLVE_RESULT.p90}</M>, P50 <M>{VOLVE_RESULT.p50}</M> and
+            P10 <M>{VOLVE_RESULT.p10}</M> million Sm³. The Norwegian Offshore Directorate lists <M>{VOLVE_REFERENCES.directorate.toFixed(2)}</M> million Sm³ of
+            oil in place, inside that range: <M>{VOLVE_RESULT.directorateExceedance}%</M> of runs exceed it. The operator&apos;s 2016 model holds{" "}
+            <M>{VOLVE_REFERENCES.operatorModel.toFixed(2)}</M>, above P10. That model was tuned to production history, with pore volume multiplied in boxes
+            around several wells, and most of its oil-water contacts sit at 3,200 m against the 3,120 m of the development plan.
+          </P>
+          <P>
+            Statoil&apos;s own estimate in 1993, made from the discovery well before any appraisal, was <M>7.22</M> to <M>12.83</M> million Sm³, with a mean of{" "}
+            <M>10.33</M>. It assumed oil only down to 2,945 m, where the structure was then thought to spill. The{" "}
+            <a href="/benchmarks#published" className="underline decoration-line-5 underline-offset-4">
+              Benchmarks page
+            </a>{" "}
+            reruns that estimate from the report&apos;s own inputs.
+          </P>
+          <ul className="m-0 flex max-w-[860px] flex-col gap-2 pl-5 text-ink-2" data-volve-sources>
+            {Object.entries(VOLVE_SOURCES).map(([id, source]) => (
+              <li key={id}>
+                {source.href ? (
+                  <a className="underline decoration-line-5 underline-offset-4" href={source.href}>
+                    {source.label}
+                  </a>
+                ) : (
+                  source.label
+                )}
+              </li>
+            ))}
+          </ul>
+          <P>Volve data: Equinor and the Volve licence partners, released under the Equinor Open Data Licence.</P>
         </Section>
 
         <Section id="distributions" title="Distributions">
@@ -375,8 +420,8 @@ export function Methods() {
             nothing is sent to a server.
           </P>
           <P>
-            The engine is checked against ten benchmark fixtures, from exact answers to published studies, and against an independent NumPy and SciPy
-            implementation that shares no code with it. The Benchmarks page runs them live.
+            The engine is checked by eleven tests, from exact answers to published studies, and against a separate Python implementation, with NumPy and SciPy,
+            that shares no code with it. The Benchmarks page reruns nine of them live in the browser.
           </P>
         </Section>
 
@@ -440,7 +485,7 @@ export function Methods() {
               Gebiete 57(4).
             </li>
             <li>Hurst, A., Brown, G. C. and Swanson, R. I. (2000). Swanson&apos;s 30-40-30 rule. AAPG Bulletin 84(12).</li>
-            <li>The benchmark studies and their links are listed with each fixture on the Benchmarks page.</li>
+            <li>The benchmark studies and their links are listed with each test on the Benchmarks page.</li>
           </ul>
         </Section>
       </article>

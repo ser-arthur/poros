@@ -3,20 +3,16 @@ import { expect, test, type Page } from "@playwright/test";
 const DEMO = {
   schema: 1,
   meta: { name: "Seed nine", createdAt: "2026-10-06" },
-  units: { preset: "uk" },
+  units: { preset: "norway" },
   inputs: {
-    area: { unit: "km2", dist: { type: "lognormal", p90: 10.61, p50: 14.55, p10: 19.95 } },
-    grossThickness: { unit: "m", dist: { type: "lognormal", p90: 21.59, p50: 24.85, p10: 28.6 } },
-    ntg: { unit: "fraction", dist: { type: "beta", p90: 0.517, p50: 0.655, p10: 0.777 } },
-    porosity: { unit: "fraction", dist: { type: "beta", p90: 0.183, p50: 0.229, p10: 0.279 } },
-    sw: { unit: "fraction", dist: { type: "beta", p90: 0.224, p50: 0.345, p10: 0.483 } },
-    boi: { unit: "rm3/Sm3", dist: { type: "triangular", min: 1, mode: 1.1, max: 1.2 } },
+    area: { unit: "km2", dist: { type: "lognormal", p90: 4.5, p50: 5.2, p10: 6 } },
+    grossThickness: { unit: "m", dist: { type: "pert", min: 18, mode: 27, max: 36 } },
+    ntg: { unit: "fraction", dist: { type: "pert", min: 0.9, mode: 0.93, max: 0.96 } },
+    porosity: { unit: "fraction", dist: { type: "pert", min: 0.2, mode: 0.22, max: 0.25 } },
+    sw: { unit: "fraction", dist: { type: "pert", min: 0.16, mode: 0.18, max: 0.2 } },
+    boi: { unit: "rm3/Sm3", dist: { type: "pert", min: 1.38, mode: 1.45, max: 1.5 } },
   },
-  correlations: [
-    { a: "porosity", b: "sw", spearman: -0.5 },
-    { a: "ntg", b: "porosity", spearman: 0.4 },
-    { a: "ntg", b: "sw", spearman: -0.3 },
-  ],
+  correlations: [{ a: "porosity", b: "sw", spearman: -0.38 }],
   simulation: { runs: 20000, seed: 9, sampling: "lhs" },
 };
 
@@ -24,8 +20,26 @@ async function settled(page: Page) {
   await expect(page.locator("[data-status=current]")).toBeVisible();
 }
 
-test("the main navigation reaches every page and marks the current one", async ({ page }) => {
+test("the front page shows the Volve result, its evidence and the way into the workspace", async ({ page }) => {
   await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 }).getByRole("img", { name: "Poros" })).toBeVisible();
+  for (const [key, text] of Object.entries({ p90: "12.9", p50: "16.3", p10: "20.4" }))
+    await expect(page.locator(`[data-landing-stat=${key}] .num`)).toHaveText(text);
+  await expect(page.locator("[data-landing-volve] figcaption")).toContainText("18.70 million Sm³ in place: 22% of runs exceed it.");
+  await expect(page.locator("[data-landing-evidence]")).toContainText("9 tests, 25 checks");
+  await expect(page.locator("[data-landing-chart=wide]")).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "Main" });
+  for (const link of await nav.getByRole("link").all()) await expect(link).not.toHaveAttribute("aria-current", "page");
+  await page.locator("[data-landing-cta]").click();
+  await expect(page).toHaveURL(/\/workspace$/);
+  await settled(page);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Volve, Hugin Formation");
+  await page.getByRole("link", { name: "Poros home" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test("the main navigation reaches every page and marks the current one", async ({ page }) => {
+  await page.goto("/workspace");
   const nav = page.getByRole("navigation", { name: "Main" });
   await expect(nav.getByRole("link", { name: "Workspace" })).toHaveAttribute("aria-current", "page");
   for (const [name, path, heading] of [
@@ -41,7 +55,7 @@ test("the main navigation reaches every page and marks the current one", async (
 });
 
 test("a saved case sits beside the current one in Compare", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.locator(".toast")).toHaveText("Saved to Compare. Two places left.");
@@ -58,9 +72,12 @@ test("a saved case sits beside the current one in Compare", async ({ page }) => 
   await expect(rows.nth(1).locator("td").nth(3)).toBeVisible({ timeout: 60_000 });
   await expect(rows.nth(0).locator("td").nth(5)).toHaveText("current");
   await expect(rows.nth(1).locator("td").last()).toHaveText("Sampling");
-  await expect(page.locator("[data-summary]")).toContainText("P10/P90 runs from");
+  await expect(page.locator("[data-scenario=saved]")).toContainText("Volve, Hugin Formation (saved ");
+  await expect(page.locator("[data-summary]")).toHaveText(
+    /^P10\/P90 (runs from \d\.\d\d for Volve, Hugin Formation to \d\.\d\d for Volve, Hugin Formation \(saved [^)]+\)|is \d\.\d\d for every scenario), and the P50 moves by up to [\d.]+% from the current case\.$/,
+  );
   await expect(page.locator("[data-chart=compare-exceedance] path[data-series]")).toHaveCount(2);
-  await page.getByRole("button", { name: "Remove EG556N demo field" }).click();
+  await page.getByRole("button", { name: "Remove Volve, Hugin Formation" }).click();
   await expect(rows).toHaveCount(1);
   await expect(page.locator("[data-summary]")).toContainText("Save cases from the workspace");
 });
@@ -77,26 +94,40 @@ test("a case file adds a scenario and a broken one is refused", async ({ page })
   await expect(page.locator(".toast")).toHaveAttribute("data-tone", "error");
 });
 
-test("all ten benchmarks run live and return their expected verdicts", async ({ page }) => {
+test("the Benchmarks page reruns nine tests under three questions and explains every disagreement", async ({ page }) => {
   await page.goto("/benchmarks");
+  await expect(page.locator("[data-benchmark-questions] li")).toHaveCount(3);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText([
+    "1. Does it reproduce real estimates?",
+    "2. Does an independent check agree?",
+    "3. Is the maths exact?",
+  ]);
+  await expect(page.locator("article[data-fixture]")).toHaveCount(9);
+  await expect(page.locator("article[data-fixture]").first()).toHaveAttribute("data-fixture", "T4-STATOIL93");
   const status = page.locator("[data-benchmark-status=done]");
   await expect(status).toBeVisible({ timeout: 80_000 });
-  await expect(status).toContainText("10 of 10 fixtures return their expected verdicts: 24 checks pass, 4 disagree with their publications and 0 fail.");
-  await expect(page.locator("[data-benchmark-table] tbody tr")).toHaveCount(10);
-  await expect(page.locator("[data-detail=T4-THANDER] [data-evidence]")).toContainText("−90.96 MMbbl");
-  await page.getByRole("button", { name: /^Published/ }).click();
-  await expect(page.locator("[data-benchmark-table] tbody tr")).toHaveCount(4);
-  await page.getByRole("button", { name: "Show the details of T4-KOSOVA" }).click();
-  const detail = page.locator("[data-detail=T4-KOSOVA]");
-  await expect(detail.getByRole("heading", { level: 2 })).toContainText("T4-KOSOVA");
+  await expect(status).toContainText(
+    "All nine tests ran just now in this browser, on engine 0.3.0. 21 of 25 checks pass. The other 4 disagree with a published figure, and each test says why.",
+  );
+  const statoil = page.locator("article[data-fixture=T4-STATOIL93]");
+  await expect(statoil.locator("[data-outcome]")).toContainText("1 of 3 disagrees");
+  await expect(statoil.locator("[data-evidence]")).toContainText("does not say which distribution its type B is");
+  await expect(page.locator("article[data-fixture=T4-THANDER] [data-evidence]")).toContainText("−90.96 MMbbl");
+  await expect(page.locator("article[data-fixture=T2-VOLVE] [data-outcome]")).toContainText("All 3 pass");
+  await expect(page.locator("[data-detail]")).toHaveCount(0);
+  const kosova = page.locator("article[data-fixture=T4-KOSOVA]");
+  await expect(kosova.locator("[data-expected-warnings]")).toHaveText("Poros also warns that some of the paper's oil densities are implausible, as it should.");
+  await kosova.getByRole("button", { name: "Show the details" }).click();
+  const detail = kosova.locator("[data-detail=T4-KOSOVA]");
   await expect(detail).toContainText("the density warning fires");
   await expect(detail.locator("[data-chart=benchmark-comparison] svg[role=img]")).toBeVisible();
-  await expect(page.locator("[data-fixture=T4-KOSOVA]")).toContainText("density warning fired, as expected");
+  await expect(kosova.getByRole("button", { name: "Hide the details" })).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("[data-code-only]")).toContainText("two more tests");
 });
 
 test("Methods lists every section and the long form of every term", async ({ page }) => {
   await page.goto("/methods");
-  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(12);
+  await expect(page.getByRole("heading", { level: 2 })).toHaveCount(13);
   await expect(page.locator("[data-term]")).toHaveCount(14);
   await page.getByRole("navigation", { name: "On this page" }).getByRole("link", { name: "Statistics" }).click();
   await expect(page).toHaveURL(/#statistics$/);
@@ -105,7 +136,7 @@ test("Methods lists every section and the long form of every term", async ({ pag
 test.describe("at phone width", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  for (const path of ["/compare", "/benchmarks", "/methods"]) {
+  for (const path of ["/", "/compare", "/benchmarks", "/methods"]) {
     test(`${path} never scrolls sideways`, async ({ page }) => {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
@@ -135,9 +166,13 @@ for (const viewport of [
   { width: 1440, height: 1000 },
   { width: 412, height: 823 },
 ]) {
-  test(`the workspace, Compare and the report hold their layout while results arrive, ${viewport.width} px wide`, async ({ page }) => {
+  test(`the front page, the workspace, Compare and the report hold their layout while results arrive, ${viewport.width} px wide`, async ({ page }) => {
     await page.setViewportSize(viewport);
     await page.goto("/");
+    await expect(page.locator("[data-landing-volve]")).toBeVisible();
+    await page.waitForTimeout(500);
+    expect(await layoutShift(page)).toBeLessThan(0.05);
+    await page.goto("/workspace");
     await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
     expect(await layoutShift(page)).toBeLessThan(0.05);
     await page.goto("/compare");

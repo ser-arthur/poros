@@ -1,43 +1,63 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState, type ReactNode } from "react";
 import { scaleLinear } from "d3-scale";
 import { ENGINE_VERSION, FIXTURES, formatNumber, formatPercent, type Fixture, type Verdict } from "@poros/engine";
 import {
+  CODE_ONLY_FIXTURES,
   NOTES,
+  PAGE_FIXTURES,
+  PAGE_GROUPS,
   SOURCES,
-  TIERS,
+  SUMMARIES,
+  TITLES,
+  allowedText,
   bandText,
-  expectedVerdict,
+  differenceText,
+  expectedLabel,
   fixtureUnit,
+  groupFixtureIds,
+  outcomeText,
   runsText,
+  shortVerdictLabel,
   statisticLabel,
-  tierCount,
   totals,
   verdictLabel,
   viewFixture,
-  warningText,
-  type CheckView,
+  warningSentence,
   type FixtureView,
-  type TierFilter,
 } from "@/lib/benchmarks";
+import { countWord } from "@/lib/number";
 import { workerRunner } from "@/lib/runner";
 import { ChartFigure, ExportContext, Tooltip, tick } from "./charts/frame";
-import { Check, Cross, Spinner } from "./icons";
+import { Check, ChevronDown, Cross, Spinner } from "./icons";
 
-const DEFAULT_DETAIL = "T4-THANDER";
+const word = countWord;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+const LEADS: Readonly<Record<string, ReactNode>> = {
+  published:
+    "Published Monte Carlo studies of real fields, rerun from the inputs their authors give. A check passes when Poros lands within the margin shown, which allows for how precisely each study reports its results.",
+  independent: "The same case worked out twice, by two programs written separately, in different languages.",
+  exact: "Cases whose answer is known without simulating, from arithmetic or a formula. Poros has to land on it.",
+};
+
+const MORE_LEAD =
+  "These two papers report figures that their own inputs cannot produce. Poros and the separate Python implementation agree with each other here, and each test says what is wrong with the published figure.";
+
+function titleOf(fixture: Fixture): string {
+  return TITLES[fixture.id] ?? fixture.title;
+}
 
 export function Benchmarks() {
   const [views, setViews] = useState<Record<string, FixtureView>>({});
-  const [active, setActive] = useState<string | null>(FIXTURES[0].id);
-  const [tier, setTier] = useState<TierFilter>("all");
-  const [detail, setDetail] = useState(DEFAULT_DETAIL);
+  const [active, setActive] = useState<string | null>(PAGE_FIXTURES[0].id);
 
   useEffect(() => {
     let cancelled = false;
     const runner = workerRunner();
     (async () => {
-      for (const fixture of FIXTURES) {
+      for (const fixture of PAGE_FIXTURES) {
         if (cancelled) return;
         setActive(fixture.id);
         try {
@@ -59,87 +79,106 @@ export function Benchmarks() {
     };
   }, []);
 
-  const done = Object.values(views);
-  const sum = totals(done);
-  const visible = FIXTURES.filter((fixture) => tier === "all" || fixture.tier === tier);
-  const selected = FIXTURES.find((fixture) => fixture.id === detail) ?? FIXTURES[0];
-
   return (
-    <main className="mx-auto flex w-full max-w-[1240px] flex-col gap-6 px-4 py-8 sm:px-8">
-      <div>
-        <h1 className="m-0 text-[26px] font-medium">Benchmarks</h1>
-        <p className="m-0 mt-1.5 max-w-[720px] text-ink-2" style={{ textWrap: "pretty" }}>
-          Ten fixtures check the engine against exact answers, an independent NumPy reference and published studies. Every verdict carries its evidence.
+    <main className="mx-auto flex w-full max-w-[1240px] flex-col px-4 py-8 sm:px-8">
+      <div className="flex w-full max-w-[920px] flex-col gap-7">
+        <div className="flex flex-col gap-4">
+          <div>
+            <h1 className="m-0 text-[26px] font-medium">Benchmarks</h1>
+            <p className="m-0 mt-1.5 max-w-[720px] text-ink-2" style={{ textWrap: "pretty" }}>
+              How do you know the numbers are right? Each time this page opens, it reruns {word(PAGE_FIXTURES.length)} tests in your browser, on the same engine
+              the workspace uses. They answer three questions.
+            </p>
+          </div>
+          <ol className="m-0 grid list-none gap-1.5 p-0 sm:grid-cols-3 sm:gap-2" aria-label="The three questions" data-benchmark-questions>
+            {PAGE_GROUPS.map((group, i) => {
+              const count = groupFixtureIds(group).length;
+              return (
+                <li key={group.id} className="flex">
+                  <a
+                    href={`#${group.id}`}
+                    className="flex w-full items-baseline gap-2.5 rounded-[12px] border border-line-2 px-3.5 py-2.5 no-underline hover:border-line-4 sm:flex-col sm:gap-1 sm:py-3"
+                  >
+                    <span className="num text-[12px] text-ink-3">{i + 1}</span>
+                    <span className="flex-1 text-[14px] leading-[1.35] text-ink-1">{group.question}</span>
+                    <span className="shrink-0 text-[12px] text-ink-3">
+                      {capital(word(count))} {count === 1 ? "test" : "tests"}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ol>
+          <Status views={views} active={active} />
+        </div>
+
+        {PAGE_GROUPS.map((group, i) => (
+          <section key={group.id} aria-labelledby={group.id} className="flex scroll-mt-6 flex-col gap-4 border-t border-line-1 pt-7" data-group={group.id}>
+            <div className="flex flex-col gap-1.5">
+              <h2 id={group.id} className="m-0 text-[19px] font-medium">
+                <span className="num text-ink-3">{i + 1}.</span> {group.question}
+              </h2>
+              <p className="m-0 max-w-[720px] text-ink-2" style={{ textWrap: "pretty" }}>
+                {LEADS[group.id]}
+              </p>
+            </div>
+            {group.fixtures.map((id) => (
+              <TestCard key={id} id={id} view={views[id]} running={active === id} />
+            ))}
+            {group.more && (
+              <>
+                <div className="mt-2 flex flex-col gap-1.5">
+                  <h3 className="m-0 text-[16px] font-medium">{group.more.heading}</h3>
+                  <p className="m-0 max-w-[720px] text-ink-2" style={{ textWrap: "pretty" }}>
+                    {MORE_LEAD}
+                  </p>
+                </div>
+                {group.more.fixtures.map((id) => (
+                  <TestCard key={id} id={id} view={views[id]} running={active === id} level={4} />
+                ))}
+              </>
+            )}
+          </section>
+        ))}
+
+        <p className="m-0 max-w-[720px] border-t border-line-1 pt-5 text-[13px] text-ink-3" style={{ textWrap: "pretty" }} data-code-only>
+          The code runs {word(CODE_ONLY_FIXTURES.length)} more tests on every change, left off this page because they concern earlier versions: the inputs of
+          the original app Poros was rebuilt from, and the course case it began with. The project&apos;s README lists all {word(FIXTURES.length)}.
         </p>
       </div>
-
-      <div
-        className="flex items-start gap-2.5 rounded-[12px] border border-line-2 px-3.5 py-3 text-[13px] text-ink-2"
-        role="status"
-        data-benchmark-status={active === null && done.length === FIXTURES.length ? "done" : "running"}
-      >
-        {active ? <Spinner /> : sum.matching === FIXTURES.length ? <Check style={{ color: "var(--good)" }} /> : <Cross style={{ color: "var(--bad)" }} />}
-        <span>
-          {active
-            ? `Running ${active} in your browser, ${done.length + 1} of ${FIXTURES.length}.`
-            : `${sum.matching} of ${FIXTURES.length} fixtures return their expected verdicts: ${sum.pass} checks pass, ${sum.disagree} disagree with their publications and ${sum.fail} fail. Engine ${ENGINE_VERSION}, run just now in this browser.`}
-        </span>
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div role="group" aria-label="Filter by tier" className="seg max-w-full overflow-x-auto">
-          {TIERS.map((entry) => (
-            <button key={String(entry.id)} type="button" aria-pressed={tier === entry.id} onClick={() => setTier(entry.id)}>
-              {entry.label} <span className="num text-ink-3">{tierCount(entry.id)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="flex flex-wrap gap-3 text-[12px] text-ink-2">
-          <VerdictBadge verdict="PASS" />
-          <VerdictBadge verdict="FAIL" />
-          <VerdictBadge verdict="DISAGREES WITH PUBLICATION" />
-        </div>
-      </div>
-
-      <div className="card overflow-x-auto">
-        <table className="data-table min-w-[900px]" data-benchmark-table>
-          <caption className="px-3.5 pt-3.5 text-[14px] font-medium text-ink-1">Fixtures</caption>
-          <thead>
-            <tr>
-              <th scope="col">Fixture</th>
-              <th scope="col" style={{ textAlign: "left" }}>
-                Checks
-              </th>
-              <th scope="col">Expected</th>
-              <th scope="col">NumPy reference</th>
-              <th scope="col">Engine</th>
-              <th scope="col">Band</th>
-              <th scope="col" style={{ textAlign: "left" }}>
-                Verdict
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {visible.map((fixture) => (
-              <FixtureRow
-                key={fixture.id}
-                fixture={fixture}
-                view={views[fixture.id]}
-                running={active === fixture.id}
-                selected={detail === fixture.id}
-                onSelect={() => setDetail(fixture.id)}
-              />
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <Detail fixture={selected} view={views[selected.id]} />
     </main>
   );
 }
 
-function VerdictBadge({ verdict, suffix }: { verdict: Verdict; suffix?: string }) {
+function Status({ views, active }: { views: Record<string, FixtureView>; active: string | null }) {
+  const done = Object.values(views);
+  const sum = totals(done);
+  const total = PAGE_FIXTURES.length;
+  const finished = active === null && done.length === total;
+  const unexpected = total - sum.matching;
+  let icon = <Spinner />;
+  let text = `Running the tests in your browser: ${done.length} of ${total} finished.`;
+  if (finished && unexpected === 0) {
+    icon = <Check style={{ color: "var(--good)" }} />;
+    text = `All ${word(total)} tests ran just now in this browser, on engine ${ENGINE_VERSION}. ${sum.pass} of ${sum.checks} checks pass.`;
+    if (sum.disagree > 0) text += ` The other ${sum.disagree} disagree with a published figure, and each test says why.`;
+  } else if (finished) {
+    icon = <Cross style={{ color: "var(--bad)" }} />;
+    text = `${capital(word(unexpected))} of ${word(total)} tests did not give the result recorded for them: ${sum.pass} checks pass, ${sum.disagree} disagree with a published figure and ${sum.fail} fail. Engine ${ENGINE_VERSION}.`;
+  }
+  return (
+    <div
+      className="flex items-start gap-2.5 rounded-[12px] border border-line-2 px-3.5 py-3 text-[13px] text-ink-2"
+      role="status"
+      data-benchmark-status={finished ? "done" : "running"}
+    >
+      <span className="mt-[1px] shrink-0">{icon}</span>
+      <span>{text}</span>
+    </div>
+  );
+}
+
+function VerdictBadge({ verdict }: { verdict: Verdict }) {
   const icon =
     verdict === "PASS" ? (
       <Check size={13} style={{ color: "var(--good)" }} />
@@ -151,132 +190,183 @@ function VerdictBadge({ verdict, suffix }: { verdict: Verdict; suffix?: string }
       </span>
     );
   return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap" data-verdict={verdict}>
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap" data-verdict={verdict} title={verdictLabel(verdict)}>
       {icon}
-      {verdictLabel(verdict)}
-      {suffix ? ` ${suffix}` : ""}
+      {shortVerdictLabel(verdict)}
     </span>
   );
 }
 
-function checkLine(check: { statistic: CheckView["statistic"] }, value: number): string {
-  return `${statisticLabel(check.statistic)} ${formatNumber(value)}`;
-}
-
-function FixtureRow({
-  fixture,
-  view,
-  running,
-  selected,
-  onSelect,
-}: {
-  fixture: Fixture;
-  view?: FixtureView;
-  running: boolean;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const lines = (render: (check: Fixture["checks"][number], i: number) => string) => fixture.checks.map((check, i) => <div key={i}>{render(check, i)}</div>);
-  const expectedWarnings = fixture.expectedWarnings ?? [];
+function Outcome({ view, running }: { view?: FixtureView; running: boolean }) {
+  if (!view)
+    return (
+      <span className="inline-flex items-center gap-1.5 text-[12.5px] text-ink-3" data-outcome={running ? "running" : "waiting"}>
+        {running && <Spinner size={13} />}
+        {running ? "Running" : "Waiting"}
+      </span>
+    );
+  const text = outcomeText(view);
+  const verdict: Verdict = view.error ? "FAIL" : view.verdict;
+  const icon =
+    verdict === "PASS" ? (
+      <Check size={14} style={{ color: "var(--good)" }} />
+    ) : verdict === "FAIL" ? (
+      <Cross size={14} style={{ color: "var(--bad)" }} />
+    ) : (
+      <span aria-hidden="true" className="num text-[14px] leading-none text-ink-1">
+        ≠
+      </span>
+    );
   return (
-    <tr data-fixture={fixture.id} aria-current={selected ? "true" : undefined}>
-      <td className="align-top">
-        <button
-          type="button"
-          className="num border-0 bg-transparent p-0 text-left text-[12px] text-ink-1 underline decoration-line-5 underline-offset-4 hover:decoration-ink-1"
-          onClick={onSelect}
-          aria-label={`Show the details of ${fixture.id}`}
-        >
-          {fixture.id}
-        </button>
-      </td>
-      <td className="text align-top" style={{ textAlign: "left", whiteSpace: "normal" }}>
-        <div className="text-ink-1">{fixture.title}</div>
-        <div className="text-[11.5px] text-ink-3">
-          {fixtureUnit(fixture)}, {runsText(fixture)}
-        </div>
-      </td>
-      <td className="align-top">{lines((check) => checkLine(check, check.expected))}</td>
-      <td className="align-top">{lines((check) => formatNumber(check.reference))}</td>
-      <td className="align-top" data-engine>
-        {view ? (
-          view.error ? (
-            <span className="text">{view.error}</span>
-          ) : (
-            view.checks.map((check, i) => <div key={i}>{formatNumber(check.engine)}</div>)
-          )
-        ) : (
-          <span className="text text-ink-3">{running ? "running" : "waiting"}</span>
-        )}
-      </td>
-      <td className="align-top">{lines((check) => bandText(check.band))}</td>
-      <td className="text align-top" style={{ textAlign: "left" }}>
-        {view && !view.error ? (
-          <div className="flex flex-col gap-0.5">
-            {view.checks.map((check, i) => (
-              <VerdictBadge key={i} verdict={check.verdict} suffix={fixture.checks.length > 1 ? statisticLabel(check.statistic) : undefined} />
-            ))}
-            {expectedWarnings.map((rule) => (
-              <span key={rule} className="text-[11.5px] text-ink-3">
-                {warningText(rule)} {view.warnings.includes(rule) ? "fired, as expected" : "missing"}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span className="text-ink-3">expected {verdictLabel(expectedVerdict(fixture)).toLowerCase()}</span>
-        )}
-      </td>
-    </tr>
+    <span
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line-2 px-2.5 py-1 text-[12.5px] text-ink-1"
+      data-outcome={verdict}
+    >
+      {icon}
+      {text}
+    </span>
   );
 }
 
-function Detail({ fixture, view }: { fixture: Fixture; view?: FixtureView }) {
+function SourceText({ fixture }: { fixture: Fixture }) {
   const source = SOURCES[fixture.id];
-  const evidence = [...new Set(fixture.checks.map((check) => check.evidence).filter((text): text is string => Boolean(text)))];
+  if (source?.href)
+    return (
+      <a href={source.href} className="underline decoration-line-5 underline-offset-4" target="_blank" rel="noreferrer">
+        {source.label}
+      </a>
+    );
+  return <>{source?.label ?? fixture.source}</>;
+}
+
+function TestCard({ id, view, running, level = 3 }: { id: string; view?: FixtureView; running: boolean; level?: 3 | 4 }) {
+  const fixture = PAGE_FIXTURES.find((entry) => entry.id === id)!;
+  const [open, setOpen] = useState(false);
+  const headingId = useId();
+  const detailId = useId();
   const unit = fixtureUnit(fixture);
+  const evidence = [...new Set(fixture.checks.map((check) => check.evidence).filter((text): text is string => Boolean(text)))];
+  const expectedWarnings = fixture.expectedWarnings ?? [];
+  const ranks = unit === "rank correlation";
+  const Heading = level === 3 ? "h3" : "h4";
   return (
-    <section aria-labelledby="fixture-detail" className="card flex flex-col gap-4 p-4 sm:p-5" data-detail={fixture.id}>
-      <div>
-        <h2 id="fixture-detail" className="m-0 text-[17px] font-medium">
-          <span className="num">{fixture.id}</span>: {fixture.title}
-        </h2>
-        <p className="m-0 mt-1 text-[12.5px] text-ink-3">
-          {source?.href ? (
-            <a href={source.href} className="underline decoration-line-5 underline-offset-4" target="_blank" rel="noreferrer">
-              {source.label}
-            </a>
-          ) : (
-            (source?.label ?? fixture.source)
-          )}
-          . {unit === "rank correlation" ? "Rank correlations" : `Values in ${unit}`}, {runsText(fixture)}, seed {fixture.case.simulation.seed},{" "}
-          {fixture.case.simulation.sampling === "lhs" ? "Latin Hypercube" : "Monte Carlo"}.
-        </p>
+    <article className="card flex flex-col" aria-labelledby={headingId} data-fixture={fixture.id}>
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 pt-4 sm:px-5">
+        <div className="min-w-0 flex-[1_1_300px]">
+          <Heading id={headingId} className="m-0 text-[15px] font-medium text-ink-1">
+            {titleOf(fixture)}
+          </Heading>
+          <p className="m-0 mt-1 text-[12.5px] text-ink-3" style={{ textWrap: "pretty" }}>
+            <SourceText fixture={fixture} />
+          </p>
+        </div>
+        <Outcome view={view} running={running} />
       </div>
+      <p className="m-0 max-w-[760px] px-4 pt-2.5 text-[13.5px] text-ink-2 sm:px-5" style={{ textWrap: "pretty" }}>
+        {SUMMARIES[fixture.id]}
+      </p>
+      <p className="m-0 px-4 pt-3 text-[12px] text-ink-3 sm:px-5">
+        {ranks ? "Rank correlations" : `Values in ${unit}`}, {runsText(fixture)}.
+      </p>
+      <div className="overflow-x-auto px-2 pt-1 sm:px-3">
+        <table className="data-table" style={{ maxWidth: 700 }} data-checks>
+          <caption className="sr-only">
+            Checks for {titleOf(fixture)}, {ranks ? "as rank correlations" : `in ${unit}`}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">{ranks ? "Pair" : "Check"}</th>
+              <th scope="col">{expectedLabel(fixture)}</th>
+              <th scope="col">Poros</th>
+              <th scope="col" className="hidden sm:table-cell">
+                Difference
+              </th>
+              <th scope="col" className="hidden sm:table-cell">
+                Allowed
+              </th>
+              <th scope="col" style={{ textAlign: "left" }}>
+                Result
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {fixture.checks.map((check, i) => {
+              const result = view?.checks[i];
+              const words = check.band.kind === "interval" || (check.band.kind === "relative" && check.band.tolerance < 1e-6);
+              return (
+                <tr key={i}>
+                  <td className="text text-ink-1">{statisticLabel(check.statistic)}</td>
+                  <td>{formatNumber(check.expected)}</td>
+                  <td data-engine>{result ? formatNumber(result.engine) : <span className="text-ink-3">…</span>}</td>
+                  <td className="hidden sm:table-cell">{result ? differenceText(result) : ""}</td>
+                  <td className={words ? "text hidden sm:table-cell" : "hidden sm:table-cell"}>{allowedText(check.band)}</td>
+                  <td className="text" style={{ textAlign: "left" }}>
+                    {result ? <VerdictBadge verdict={result.verdict} /> : <span className="text-ink-3">{running ? "running" : "waiting"}</span>}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      {view?.error && <p className="message mx-4 mt-3 sm:mx-5">{view.error}</p>}
+      {expectedWarnings.length > 0 && view && !view.error && (
+        <p className="m-0 px-4 pt-2.5 text-[12.5px] text-ink-3 sm:px-5" data-expected-warnings>
+          {expectedWarnings.map((rule) => warningSentence(rule, view.warnings.includes(rule))).join(" ")}
+        </p>
+      )}
+      {evidence.map((text, i) => (
+        <div key={i} className="mx-4 mt-3 rounded-[12px] border border-line-4 px-3.5 py-3 sm:mx-5 sm:max-w-[680px]" data-evidence>
+          <div className="text-[12px] font-medium text-ink-1">Why it disagrees</div>
+          <p className="m-0 mt-1 text-[13px] text-ink-2" style={{ textWrap: "pretty" }}>
+            {text}
+          </p>
+        </div>
+      ))}
+      <div className="px-4 pt-2.5 pb-3.5 sm:px-5">
+        <button
+          type="button"
+          className="inline-flex items-center gap-1.5 border-0 bg-transparent p-0 text-[12.5px] text-ink-2 underline decoration-line-5 underline-offset-4 hover:text-ink-1"
+          aria-expanded={open}
+          aria-controls={open ? detailId : undefined}
+          onClick={() => setOpen((value) => !value)}
+        >
+          {open ? "Hide the details" : "Show the details"}
+          <ChevronDown style={{ transform: open ? "rotate(180deg)" : undefined }} />
+        </button>
+      </div>
+      {open && <Detail id={detailId} fixture={fixture} view={view} />}
+    </article>
+  );
+}
+
+function Detail({ id, fixture, view }: { id: string; fixture: Fixture; view?: FixtureView }) {
+  const source = SOURCES[fixture.id];
+  return (
+    <div id={id} className="flex flex-col gap-4 border-t border-line-1 px-4 py-4 sm:px-5" data-detail={fixture.id}>
+      <p className="m-0 text-[12.5px] text-ink-3">
+        Test <span className="num">{fixture.id}</span>: seed {fixture.case.simulation.seed},{" "}
+        {fixture.case.simulation.sampling === "lhs" ? "Latin Hypercube" : "Monte Carlo"} sampling.
+      </p>
       {view && !view.error ? (
         <ExportContext.Provider
-          value={{ caseName: `${fixture.id}: ${fixture.title}`, lines: [source?.label ?? fixture.source, `Poros engine ${ENGINE_VERSION}.`] }}
+          value={{ caseName: `${fixture.id}: ${titleOf(fixture)}`, lines: [source?.label ?? fixture.source, `Poros engine ${ENGINE_VERSION}.`] }}
         >
           <ComparisonChart fixture={fixture} view={view} />
         </ExportContext.Provider>
       ) : (
         <p className="message text-ink-3">{view?.error ?? "Waiting for the engine."}</p>
       )}
-      <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(280px, 100%), 1fr))" }}>
-        {(NOTES[fixture.id] ?? []).map((note, i) => (
-          <p key={i} className="m-0 rounded-[12px] border border-line-2 p-3.5 text-[13px] text-ink-2" style={{ textWrap: "pretty" }}>
-            {note}
-          </p>
-        ))}
-        {evidence.map((text, i) => (
-          <div key={`e${i}`} className="rounded-[12px] border border-line-4 p-3.5" data-evidence>
-            <div className="text-[12px] font-medium text-ink-1">Evidence for the disagreement</div>
-            <p className="m-0 mt-1 text-[13px] text-ink-2" style={{ textWrap: "pretty" }}>
-              {text}
-            </p>
-          </div>
-        ))}
-      </div>
-    </section>
+      {(NOTES[fixture.id] ?? []).length > 0 && (
+        <ul className="m-0 flex max-w-[760px] flex-col gap-2 pl-5 text-[13px] text-ink-2">
+          {(NOTES[fixture.id] ?? []).map((note, i) => (
+            <li key={i} style={{ textWrap: "pretty" }}>
+              {note}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -285,8 +375,8 @@ function ComparisonChart({ fixture, view }: { fixture: Fixture; view: FixtureVie
   return (
     <ChartFigure
       id="benchmark-comparison"
-      title="Expected against engine and reference"
-      subtitle={`Each check's band around the expected value, with the NumPy reference and this run of the engine. ${unit === "rank correlation" ? "Rank correlation." : unit}`}
+      title="Expected, Python and Poros"
+      subtitle={`Each check's allowed band around the expected value, with the Python result and this run of Poros, ${unit === "rank correlation" ? "as rank correlations" : `in ${unit}`}.`}
       height={view.checks.length * 46 + 46}
       controls={
         <div className="flex flex-wrap gap-3.5 text-[12px] text-ink-2">
@@ -300,13 +390,13 @@ function ComparisonChart({ fixture, view }: { fixture: Fixture; view: FixtureVie
             <svg width="14" height="14" aria-hidden="true">
               <rect x="3" y="3" width="8" height="8" fill="var(--ink-3)" />
             </svg>
-            NumPy reference
+            Python
           </span>
           <span className="inline-flex items-center gap-1.5">
             <svg width="14" height="14" aria-hidden="true">
               <circle cx="7" cy="7" r="5" fill="var(--data)" />
             </svg>
-            Engine
+            Poros
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="inline-block h-2.5 w-4 rounded-[2px]" style={{ background: "var(--band)" }} aria-hidden="true" />
@@ -321,9 +411,9 @@ function ComparisonChart({ fixture, view }: { fixture: Fixture; view: FixtureVie
             <tr>
               <th scope="col">Statistic</th>
               <th scope="col">Expected</th>
-              <th scope="col">Reference</th>
-              <th scope="col">Engine</th>
-              <th scope="col">Engine against expected</th>
+              <th scope="col">Python</th>
+              <th scope="col">Poros</th>
+              <th scope="col">Poros against expected</th>
               <th scope="col">Band</th>
               <th scope="col">Verdict</th>
               <th scope="col">Expected verdict</th>
@@ -384,7 +474,7 @@ function ComparisonPlot({ view, width }: { view: FixtureView; width: number }) {
         aria-label={view.checks
           .map(
             (check) =>
-              `${statisticLabel(check.statistic)}: expected ${formatNumber(check.expected)}, reference ${formatNumber(check.reference)}, engine ${formatNumber(check.engine)}, ${verdictLabel(check.verdict)}`,
+              `${statisticLabel(check.statistic)}: expected ${formatNumber(check.expected)}, Python ${formatNumber(check.reference)}, Poros ${formatNumber(check.engine)}, ${verdictLabel(check.verdict)}`,
           )
           .join("; ")}
         onPointerLeave={() => setHover(null)}
@@ -429,8 +519,8 @@ function ComparisonPlot({ view, width }: { view: FixtureView; width: number }) {
         <Tooltip x={x(view.checks[hover].engine)} y={m.top + hover * row} width={width}>
           <div className="text-ink-3">{statisticLabel(view.checks[hover].statistic)}</div>
           <div className="num">Expected {formatNumber(view.checks[hover].expected)}</div>
-          <div className="num">Reference {formatNumber(view.checks[hover].reference)}</div>
-          <div className="num">Engine {formatNumber(view.checks[hover].engine)}</div>
+          <div className="num">Python {formatNumber(view.checks[hover].reference)}</div>
+          <div className="num">Poros {formatNumber(view.checks[hover].engine)}</div>
           <div className="num text-ink-3">
             Band {formatNumber(view.checks[hover].low)} to {formatNumber(view.checks[hover].high)}
           </div>

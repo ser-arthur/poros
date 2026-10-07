@@ -523,14 +523,14 @@
     ]
   },
   {
-    "id": "T2-DEMO",
+    "id": "T2-EG556N",
     "tier": 2,
-    "title": "Demo case against the NumPy reference",
+    "title": "EG556N case against the NumPy reference",
     "source": "Independent NumPy and SciPy reference in this repository",
     "case": {
       "schema": 1,
       "meta": {
-        "name": "T2-DEMO",
+        "name": "T2-EG556N",
         "createdAt": "2026-10-06"
       },
       "units": {
@@ -652,6 +652,125 @@
     ]
   },
   {
+    "id": "T2-VOLVE",
+    "tier": 2,
+    "title": "Volve case against the NumPy reference",
+    "source": "Independent NumPy and SciPy reference in this repository",
+    "case": {
+      "schema": 1,
+      "meta": {
+        "name": "T2-VOLVE",
+        "createdAt": "2026-10-07"
+      },
+      "units": {
+        "preset": "norway"
+      },
+      "inputs": {
+        "area": {
+          "unit": "km2",
+          "dist": {
+            "type": "lognormal",
+            "p90": 4.5,
+            "p50": 5.2,
+            "p10": 6
+          }
+        },
+        "grossThickness": {
+          "unit": "m",
+          "dist": {
+            "type": "pert",
+            "min": 18,
+            "mode": 27,
+            "max": 36
+          }
+        },
+        "ntg": {
+          "unit": "fraction",
+          "dist": {
+            "type": "pert",
+            "min": 0.9,
+            "mode": 0.93,
+            "max": 0.96
+          }
+        },
+        "porosity": {
+          "unit": "fraction",
+          "dist": {
+            "type": "pert",
+            "min": 0.2,
+            "mode": 0.22,
+            "max": 0.25
+          }
+        },
+        "sw": {
+          "unit": "fraction",
+          "dist": {
+            "type": "pert",
+            "min": 0.16,
+            "mode": 0.18,
+            "max": 0.2
+          }
+        },
+        "boi": {
+          "unit": "rm3/Sm3",
+          "dist": {
+            "type": "pert",
+            "min": 1.38,
+            "mode": 1.45,
+            "max": 1.5
+          }
+        }
+      },
+      "correlations": [
+        {
+          "a": "porosity",
+          "b": "sw",
+          "spearman": -0.38
+        }
+      ],
+      "simulation": {
+        "runs": 200000,
+        "seed": 3,
+        "sampling": "lhs"
+      }
+    },
+    "checks": [
+      {
+        "statistic": "p90",
+        "expected": 12.888180427119124,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.01
+        },
+        "basis": "reference",
+        "expectedVerdict": "PASS",
+        "reference": 12.888180427119124
+      },
+      {
+        "statistic": "p50",
+        "expected": 16.31156545811894,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.01
+        },
+        "basis": "reference",
+        "expectedVerdict": "PASS",
+        "reference": 16.31156545811894
+      },
+      {
+        "statistic": "p10",
+        "expected": 20.38244130092753,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.01
+        },
+        "basis": "reference",
+        "expectedVerdict": "PASS",
+        "reference": 20.38244130092753
+      }
+    ]
+  },
+  {
     "id": "T4-SIEMEK",
     "tier": 4,
     "title": "Condensate in place, triangular FVF",
@@ -760,116 +879,6 @@
         "expectedVerdict": "DISAGREES WITH PUBLICATION",
         "evidence": "The published P10 column is inconsistent with the paper's own ±10% triangular inputs, while its P90 and P50 columns agree with them.",
         "reference": 13.090692253580368
-      }
-    ]
-  },
-  {
-    "id": "T4-SIEMEK-FIXED",
-    "tier": 4,
-    "title": "Condensate in place, fixed FVF",
-    "source": "Siemek and Nagy (2004), gas-condensate; volume unit corrected from 10⁸ to 10⁹ m³",
-    "case": {
-      "schema": 1,
-      "meta": {
-        "name": "T4-SIEMEK-FIXED",
-        "createdAt": "2026-10-06"
-      },
-      "units": {
-        "preset": "norway"
-      },
-      "inputs": {
-        "area": {
-          "unit": "km2",
-          "dist": {
-            "type": "triangular",
-            "min": 1800,
-            "mode": 2000,
-            "max": 2200
-          }
-        },
-        "grossThickness": {
-          "unit": "m",
-          "dist": {
-            "type": "fixed",
-            "value": 1
-          }
-        },
-        "ntg": {
-          "unit": "fraction",
-          "dist": {
-            "type": "triangular",
-            "min": 0.81,
-            "mode": 0.9,
-            "max": 0.99
-          }
-        },
-        "porosity": {
-          "unit": "fraction",
-          "dist": {
-            "type": "triangular",
-            "min": 0.135,
-            "mode": 0.15,
-            "max": 0.165
-          }
-        },
-        "sw": {
-          "unit": "fraction",
-          "dist": {
-            "type": "triangular",
-            "min": 0.27,
-            "mode": 0.3,
-            "max": 0.33
-          }
-        },
-        "boi": {
-          "unit": "rm3/Sm3",
-          "dist": {
-            "type": "fixed",
-            "value": 18.98
-          }
-        }
-      },
-      "correlations": [],
-      "simulation": {
-        "runs": 200000,
-        "seed": 7,
-        "sampling": "lhs"
-      }
-    },
-    "checks": [
-      {
-        "statistic": "p90",
-        "expected": 9.085,
-        "band": {
-          "kind": "relative",
-          "tolerance": 0.03
-        },
-        "basis": "published",
-        "expectedVerdict": "PASS",
-        "reference": 9.033331168169195
-      },
-      {
-        "statistic": "p50",
-        "expected": 9.932,
-        "band": {
-          "kind": "relative",
-          "tolerance": 0.03
-        },
-        "basis": "published",
-        "expectedVerdict": "PASS",
-        "reference": 9.934374043221316
-      },
-      {
-        "statistic": "p10",
-        "expected": 12.15,
-        "band": {
-          "kind": "relative",
-          "tolerance": 0.03
-        },
-        "basis": "published",
-        "expectedVerdict": "DISAGREES WITH PUBLICATION",
-        "evidence": "The published P10 column is inconsistent with the paper's own ±10% triangular inputs, while its P90 and P50 columns agree with them.",
-        "reference": 10.915354148790904
       }
     ]
   },
@@ -1108,6 +1117,119 @@
     ],
     "expectedWarnings": [
       "density-range"
+    ]
+  },
+  {
+    "id": "T4-STATOIL93",
+    "tier": 4,
+    "title": "Theta Vest (now Volve) oil in place, 1993",
+    "source": "Statoil (1993), discovery evaluation report, well 15/9-19 SR, Theta Vest structure, table 10.1",
+    "case": {
+      "schema": 1,
+      "meta": {
+        "name": "T4-STATOIL93",
+        "notes": "Statoil entered rock volume directly: 36.1, 91.2 and 121.9 million m³. Here it is area at a fixed 27 m, which gives the same rock volume. Most likely values are the report's unrounded well means, and Bo is 1.50 ± 0.05 as the report states.",
+        "createdAt": "2026-10-07"
+      },
+      "units": {
+        "preset": "norway"
+      },
+      "inputs": {
+        "area": {
+          "unit": "km2",
+          "dist": {
+            "type": "triangular",
+            "min": 1.337236,
+            "mode": 3.377916,
+            "max": 4.515547
+          }
+        },
+        "grossThickness": {
+          "unit": "m",
+          "dist": {
+            "type": "fixed",
+            "value": 27
+          }
+        },
+        "ntg": {
+          "unit": "fraction",
+          "dist": {
+            "type": "triangular",
+            "min": 0.9,
+            "mode": 0.924,
+            "max": 0.99
+          }
+        },
+        "porosity": {
+          "unit": "fraction",
+          "dist": {
+            "type": "triangular",
+            "min": 0.19,
+            "mode": 0.226,
+            "max": 0.26
+          }
+        },
+        "sw": {
+          "unit": "fraction",
+          "dist": {
+            "type": "triangular",
+            "min": 0.05,
+            "mode": 0.11,
+            "max": 0.2
+          }
+        },
+        "boi": {
+          "unit": "rm3/Sm3",
+          "dist": {
+            "type": "triangular",
+            "min": 1.45,
+            "mode": 1.5,
+            "max": 1.55
+          }
+        }
+      },
+      "correlations": [],
+      "simulation": {
+        "runs": 200000,
+        "seed": 12,
+        "sampling": "mc"
+      }
+    },
+    "checks": [
+      {
+        "statistic": "mean",
+        "expected": 10.33,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.01
+        },
+        "basis": "published",
+        "expectedVerdict": "PASS",
+        "reference": 10.297881366528708
+      },
+      {
+        "statistic": "p90",
+        "expected": 7.22,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.03
+        },
+        "basis": "published",
+        "expectedVerdict": "PASS",
+        "reference": 7.080008972782921
+      },
+      {
+        "statistic": "p10",
+        "expected": 12.83,
+        "band": {
+          "kind": "relative",
+          "tolerance": 0.03
+        },
+        "basis": "published",
+        "expectedVerdict": "DISAGREES WITH PUBLICATION",
+        "evidence": "The report does not say which distribution its type B is. Triangular inputs match its mean to 0.3% and its P90 to 2%. PERT inputs put the mean 4.6% high, and no common shape matches all three published values.",
+        "reference": 13.296628225340765
+      }
     ]
   }
 ]

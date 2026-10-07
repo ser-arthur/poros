@@ -32,3 +32,9 @@ export function signed(value: number, digits = 2): string {
   if (Number(text) === 0) return text;
   return `${value < 0 ? "−" : "+"}${text}`;
 }
+
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
+
+export function countWord(count: number): string {
+  return WORDS[count] ?? formatCount(count);
+}

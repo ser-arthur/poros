@@ -6,6 +6,8 @@ Probabilistic volumetrics for oil in place. Poros runs a Monte Carlo or Latin Hy
 STOIIP = A · h · NTG · φ · (1 − Sw) / Boi
 ```
 
+The workspace opens on Volve, the North Sea field Equinor released as open data. Its area is measured on Equinor's map of the field, its thickness comes from Statoil's 1993 discovery report, and its other inputs come from the operator's 2016 simulation model; the Methods page gives the source of each. The Norwegian Offshore Directorate's 18.70 million Sm³ of oil in place falls inside its P90 to P10.
+
 Build steps 1 to 4 deliver the engine and the web app: the workspace that edits a case, runs it in a Web Worker and draws every result; the Compare, Benchmarks and Methods pages; chart and report exports; and the accessibility, units and reproducibility checks.
 
 ## Repository
@@ -35,8 +37,8 @@ Build steps 1 to 4 deliver the engine and the web app: the workspace that edits 
 | `npm run coverage` | Runs the tests and fails below 95% line coverage for the engine or 90% for the web logic |
 | `npm run e2e` | Runs the browser tests in Chromium against the production build (run `npm run build` first) |
 | `ALL_BROWSERS=1 npm run e2e` | Adds the reproducibility checks in Firefox and WebKit (run `npx playwright install firefox webkit` once) |
-| `npm run timing` | Times the full engine on the demo case, alone and uninstrumented |
-| `npm run benchmarks` | Runs the ten benchmark fixtures with a verdict per check |
+| `npm run timing` | Times the full engine on the EG556N case, alone and uninstrumented |
+| `npm run benchmarks` | Runs the eleven benchmark tests with a verdict per check |
 | `python reference/fixtures.py` | Runs every fixture through the NumPy reference and checks its recorded values and verdicts |
 
 ## Engine modules
@@ -54,18 +56,19 @@ Build steps 1 to 4 deliver the engine and the web app: the workspace that edits 
 | `sensitivity` | Swing tornado, rank correlations, variance contributions, spider series | (6/π)·asin(ρ/2) within 0.005 for an independent lognormal product |
 | `validate` | Eight blocking rules and five warnings | One test per rule, each asserting the exact message |
 | `run` | Runs a case and stamps the result with the engine version; on request returns every sampled input for export | Bit-identical repeats; worker messages carry the transferable buffers; exported columns rebuild STOIIP to 1e-12 |
-| `benchmark` | Ten fixtures, tolerance bands and verdicts | All ten fixtures return their expected verdicts |
+| `benchmark` | Eleven fixtures, tolerance bands and verdicts | All eleven fixtures return their expected verdicts |
 
 ## Web app
 
-Four pages share one header, footer and theme switch:
+Six pages share one header, footer and theme switch:
 
 | Route | Page |
 | --- | --- |
-| `/` | The workspace: inputs in formula order on the left, results and four chart tabs on the right, and a drawer for the inputs below 1,024 px |
+| `/` | The front page: what Poros does, the Volve result with the Directorate's figure marked on its curve, the evidence and the way into the workspace. Old case links to `/` move on to the workspace |
+| `/workspace` | The workspace: inputs in formula order on the left, results and four chart tabs on the right, and a drawer for the inputs below 1,024 px. On desktop the case bar stays in view and the inputs scroll on their own |
 | `/compare` | The current case and up to three saved ones, run in the worker, with overlaid exceedance curves and a side-by-side table that names what differs |
-| `/benchmarks` | All ten fixtures run live in the browser, each with its verdicts, a comparison chart and the evidence behind any disagreement |
-| `/methods` | Every formula, constant, percentile definition and source, and the long form of each one-liner |
+| `/benchmarks` | Nine of the eleven tests rerun live in the browser under three questions: does Poros reproduce real estimates, does an independent check agree, and is the maths exact. Each shows its checks, the reason for any disagreement and, on request, a comparison chart. The two tests about the original app and the course case stay in the code only |
+| `/methods` | Every formula, constant, percentile definition and source, the inputs and sources of the Volve case, and the long form of each one-liner |
 | `/report` | A printable report of the case in the link: results, inputs, warnings and six charts, laid out for A4 |
 
 In the workspace:
@@ -73,7 +76,7 @@ In the workspace:
 | Part | Behaviour |
 | --- | --- |
 | Engine worker | Every run happens in a Web Worker loaded from `@poros/engine/worker`, so the page never blocks. A newer edit replaces any queued run; results arrive as transferred typed arrays. |
-| Live runs | Up to 100,000 runs the case re-runs 300 ms after the last edit. Above that, Run updates it. The demo runs on arrival at any size. Older results stay on screen, dimmed, until new ones arrive. |
+| Live runs | Up to 100,000 runs the case re-runs 300 ms after the last edit. Above that, Run updates it. The opening case runs on arrival at any size. Older results stay on screen, dimmed, until new ones arrive. |
 | Validation | The engine's validator runs on every edit. A blocking error marks the field, shows the exact message, disables Run and Share and labels the results as belonging to the last valid case. |
 | Units | Switching the preset or an input's unit converts the entered values exactly, so the physical result does not change. |
 | Distributions | Switching distribution seeds the new one from the current effective P90, P50 and P10, held inside physical limits. |
@@ -89,11 +92,11 @@ Charts are SVG drawn from the result arrays with d3 scales, except the input-aga
 | --- | --- |
 | Accessibility | An axe audit against WCAG 2.1 A and AA on every page and result tab, in both themes and in the phone drawer, must find zero violations. Axe cannot judge contrast for text inside SVG charts; those colours are fixed tokens checked by hand: 5.9:1 for secondary text on black and 5.4:1 on paper. |
 | Units | In all five presets, the scan counts 7 numbers in the results, 18 entry fields and 12 tornado input values, and checks the unit beside every one, the unit chip, the axis title and the stated standard conditions. |
-| Reproducibility | The demo case must reproduce the engine's recorded results bit for bit in Node and to 1e-9 in the browser, and a share link must reproduce identical results in a fresh browser context. CI runs these in Chromium, Firefox and WebKit. |
+| Reproducibility | The Volve case must reproduce the engine's recorded results bit for bit in Node and to 1e-9 in the browser, and a share link must reproduce identical results in a fresh browser context. CI runs these in Chromium, Firefox and WebKit. |
 
 ## Measured performance
 
-The demo case on Node 22, measured with `npm run timing`:
+The EG556N case on Node 22, measured with `npm run timing`:
 
 | Runs | First run in a fresh process | Later runs |
 | --- | --- | --- |
@@ -109,13 +112,16 @@ The first run includes compiling the code and building one quantile table per be
 | T1-FIXED | Every input fixed at the original means: 208.368 MMSTB | PASS |
 | T1-LOGN | Lognormal product with exact P90, P50, P10 and mean | PASS |
 | T1-UNIF | Stanko's all-uniform example, exact mean 311.935 MMSTB | PASS |
-| T1-CORR | Demo case rank correlations within 0.01 | PASS |
+| T1-CORR | EG556N case rank correlations within 0.01 | PASS |
 | T2-ORIG | Original app inputs, limits applied, within 3% | PASS |
-| T2-DEMO | Demo case against the NumPy reference, within 1% | PASS |
+| T2-EG556N | EG556N case against the NumPy reference, within 1% | PASS |
+| T2-VOLVE | Volve case against the NumPy reference, within 1% | PASS |
 | T4-SIEMEK | Siemek and Nagy (2004), condensate, triangular FVF | PASS on P90 and P50; P10 disagrees with publication |
-| T4-SIEMEK-FIXED | The same case with a fixed FVF | PASS on P90 and P50; P10 disagrees with publication |
 | T4-THANDER | Thander, Sircar and Karmakar (2014) | PASS on the mean; P90 and P10 disagree with publication |
 | T4-KOSOVA | Kosova et al. (2015), oil in place in tonnes | PASS within 5%; the density warning fires as expected |
+| T4-STATOIL93 | Statoil (1993), Theta Vest (now Volve) discovery report, table 10.1 | PASS on the mean (1%) and P90 (3%); P10 disagrees with publication, because the report does not define its distribution type |
+
+T2-ORIG and T2-EG556N run in the code only. The Benchmarks page shows the other nine.
 
 A value is marked as disagreeing with its publication only when the engine and the NumPy reference agree with each other, both fall outside the published band, and the evidence is recorded with the fixture.
 

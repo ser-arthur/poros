@@ -3,7 +3,7 @@ import { Benchmarks } from "@/components/benchmarks";
 
 export const metadata: Metadata = {
   title: "Benchmarks · Poros",
-  description: "Ten fixtures check the Poros engine against exact answers, an independent NumPy reference and published studies, live in your browser.",
+  description: "Nine tests rerun in your browser: published studies of real fields, a separate Python implementation and exact answers.",
 };
 
 export default function Page() {

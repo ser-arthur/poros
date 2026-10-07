@@ -10,14 +10,14 @@ async function p50(page: Page) {
   return (await page.locator("[data-results=hero] [data-stat=p50] .num").textContent())?.trim();
 }
 
-test("opens on the demo case and shows its percentiles to three significant figures", async ({ page }) => {
-  await page.goto("/");
+test("opens on the Volve case and shows its percentiles to three significant figures", async ({ page }) => {
+  await page.goto("/workspace");
   await settled(page);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("EG556N demo field");
-  await expect(page.locator("[data-stat=p90] .num")).toHaveText("105.1");
-  await expect(page.locator("[data-stat=p50] .num")).toHaveText("197.0");
-  await expect(page.locator("[data-stat=p10] .num")).toHaveText("347.4");
-  await expect(page.locator("[data-results=hero] [data-unit]")).toHaveText("MMSTB");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Volve, Hugin Formation");
+  await expect(page.locator("[data-stat=p90] .num")).toHaveText("12.9");
+  await expect(page.locator("[data-stat=p50] .num")).toHaveText("16.3");
+  await expect(page.locator("[data-stat=p10] .num")).toHaveText("20.4");
+  await expect(page.locator("[data-results=hero] [data-unit]")).toHaveText("million Sm³");
   await expect(page.locator("[data-settled=true]")).toBeVisible();
   await expect(page.locator("[data-provenance]")).toContainText("200,000 runs, seed 3, Latin Hypercube, engine 0.3.0");
   await expect(page.getByRole("tab").locator("svg")).toHaveCount(4);
@@ -26,25 +26,25 @@ test("opens on the demo case and shows its percentiles to three significant figu
 });
 
 test("a blocking error disables Run and Share and keeps the last valid results", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   const area = page.locator("aside [data-input=area]");
-  await area.getByLabel("P10 (high)").fill("5");
+  await area.getByLabel("P10 (high)").fill("4");
   await expect(area.getByRole("alert")).toHaveText("Area: P90 (low) must be below P10 (high).");
   await expect(area.getByLabel("P90 (low)")).toHaveAttribute("aria-invalid", "true");
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Share" })).toBeDisabled();
   await expect(page.locator("[data-status=invalid]")).toHaveText("1 entry to fix");
   await expect(page.locator("[data-notice=invalid]")).toBeVisible();
-  expect(await p50(page)).toBe("197.0");
+  expect(await p50(page)).toBe("16.3");
   await page.locator("[data-notice=invalid]").getByRole("button", { name: "Show entries" }).click();
   await expect(page.locator(":focus")).toHaveAttribute("aria-invalid", "true");
-  await area.getByLabel("P10 (high)").fill("19.95");
+  await area.getByLabel("P10 (high)").fill("6");
   await expect(page.getByRole("button", { name: "Run", exact: true })).toBeEnabled();
 });
 
 test("updates live up to 100,000 runs and waits for Run above that", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   const runs = page.locator("aside").getByRole("textbox", { name: "Runs", exact: true });
   await runs.fill("20000");
@@ -62,7 +62,7 @@ test("updates live up to 100,000 runs and waits for Run above that", async ({ pa
 });
 
 test("the run settings strip opens the Simulation card and Run now brings the results up to date", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.getByRole("button", { name: /edit in the Simulation card/ }).click();
   await expect(page.locator("aside").getByRole("textbox", { name: "Runs", exact: true })).toBeFocused();
@@ -77,7 +77,7 @@ test("the run settings strip opens the Simulation card and Run now brings the re
 
 test("a share link reopens the same case with identical results", async ({ page, context, browser }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.locator("aside").getByRole("textbox", { name: "Runs", exact: true }).fill("50000");
   await page.locator("aside").getByRole("textbox", { name: "Seed", exact: true }).fill("7");
@@ -89,7 +89,7 @@ test("a share link reopens the same case with identical results", async ({ page,
   await expect(page.locator(".toast")).toHaveText("Link copied");
   await expect(page.locator(".toast")).toHaveAttribute("data-tone", "good");
   const link = await page.evaluate(() => navigator.clipboard.readText());
-  expect(link).toMatch(/\/#c1\./);
+  expect(link).toMatch(/\/workspace#c1\./);
   const fresh = await browser.newContext();
   const other = await fresh.newPage();
   await other.goto(link);
@@ -100,59 +100,60 @@ test("a share link reopens the same case with identical results", async ({ page,
   await fresh.close();
 });
 
-test("a broken link says so and falls back to the demo", async ({ page }) => {
+test("an old link to / moves to the workspace, and a broken one says so and falls back to the Volve case", async ({ page }) => {
   await page.goto("/#c1.broken");
+  await expect(page).toHaveURL(/\/workspace#c1\.broken$/);
   await expect(page.getByRole("alert").first()).toContainText("This link could not be read");
   await expect(page.getByRole("alert").first()).toHaveClass(/message error/);
   await settled(page);
-  expect(await p50(page)).toBe("197.0");
+  expect(await p50(page)).toBe("16.3");
 });
 
-test("switching to the US preset converts the inputs and keeps the result", async ({ page }) => {
-  await page.goto("/");
+test("switching to the US preset converts the inputs and the result together", async ({ page }) => {
+  await page.goto("/workspace");
   await settled(page);
-  await page.getByRole("button", { name: "Unit preset: UK km² · m" }).click();
+  await page.getByRole("button", { name: "Unit preset: Norway km² · m" }).click();
   await page.getByRole("menuitemradio", { name: /^US/ }).click();
   const area = page.locator("aside [data-input=area]");
   await expect(area.getByRole("button", { name: "Area unit: acres" })).toBeVisible();
-  await expect(area.getByLabel("P90 (low)")).toHaveValue("2621.79");
-  await expect(page.locator("aside [data-input=grossThickness]").getByLabel("P10 (high)")).toHaveValue("93.832");
+  await expect(area.getByLabel("P90 (low)")).toHaveValue("1111.97");
+  await expect(page.locator("aside [data-input=grossThickness]").getByLabel("Maximum")).toHaveValue("118.11");
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await settled(page);
-  expect(await p50(page)).toBe("197.0");
+  expect(await p50(page)).toBe("102.6");
   await expect(page.locator("[data-results=hero] [data-unit]")).toHaveText("MMSTB");
 });
 
 test("the case file exports the whole case as JSON", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitemradio", { name: /Case file/ }).click()]);
-  expect(download.suggestedFilename()).toBe("poros-eg556n-demo-field.json");
+  expect(download.suggestedFilename()).toBe("poros-volve-hugin-formation.json");
   const saved = JSON.parse(await readFile((await download.path())!, "utf8"));
   expect(saved.schema).toBe(1);
-  expect(saved.meta.name).toBe("EG556N demo field");
+  expect(saved.meta.name).toBe("Volve, Hugin Formation");
   expect(Object.keys(saved.inputs)).toEqual(["area", "grossThickness", "ntg", "porosity", "sw", "boi"]);
   expect(saved.simulation).toEqual({ runs: 200000, seed: 3, sampling: "lhs" });
 });
 
 test("all runs export as CSV with one row per run", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.locator("aside").getByRole("textbox", { name: "Runs", exact: true }).fill("5000");
   await settled(page);
   await page.getByRole("button", { name: "Export", exact: true }).click();
   const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("menuitemradio", { name: /All runs/ }).click()]);
-  expect(download.suggestedFilename()).toBe("poros-eg556n-demo-field-seed3-runs.csv");
+  expect(download.suggestedFilename()).toBe("poros-volve-hugin-formation-seed3-runs.csv");
   const rows = (await readFile((await download.path())!, "utf8")).trimEnd().split("\n");
   expect(rows).toHaveLength(5_001);
   expect(rows[0]).toBe(
-    "Run,Area (km²),Gross thickness (m),Net-to-gross (fraction),Porosity (fraction),Water saturation (fraction),Boi (rm³/Sm³),STOIIP (MMSTB at 60 °F and 14.696 psia)",
+    "Run,Area (km²),Gross thickness (m),Net-to-gross (fraction),Porosity (fraction),Water saturation (fraction),Boi (rm³/Sm³),STOIIP (million Sm³ at 15 °C and 101.325 kPa)",
   );
 });
 
 test("every chart renders with a data table behind it", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   const expected = {
     Distribution: ["exceedance", "histogram", "log-probability"],
@@ -178,7 +179,7 @@ test("every chart renders with a data table behind it", async ({ page }) => {
 });
 
 test("the learning layer shows all fourteen one-liners, with the note for the chosen sampling method", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   const read = () =>
     page.locator("[data-term]").evaluateAll((elements) => elements.map((element) => [element.getAttribute("data-term"), element.textContent?.trim()]));
@@ -199,7 +200,7 @@ test("the learning layer shows all fourteen one-liners, with the note for the ch
 });
 
 test("the theme switches to light and is remembered", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await settled(page);
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
@@ -208,11 +209,38 @@ test("the theme switches to light and is remembered", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Switch to dark theme" })).toBeVisible();
 });
 
+test("on desktop the case bar stays in view and the inputs scroll on their own", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await settled(page);
+  const bar = page.locator("[data-case-bar]");
+  const pane = page.locator("[data-pane=inputs]");
+  await expect(pane).toHaveAttribute("data-more-below", "");
+  expect((await pane.locator("[data-input=area]").boundingBox())!.width).toBeGreaterThan(389);
+  await page.mouse.move(900, 700);
+  await page.mouse.wheel(0, 600);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  expect((await bar.boundingBox())!.y).toBe(0);
+  const scrollY = await page.evaluate(() => window.scrollY);
+  const box = (await pane.boundingBox())!;
+  expect(box.y + box.height).toBeLessThanOrEqual(900);
+  await page.mouse.move(box.x + 100, box.y + 200);
+  await page.mouse.wheel(0, 400);
+  await expect.poll(() => pane.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollY);
+  await expect(pane).toHaveAttribute("data-more-above", "");
+  await page.getByRole("button", { name: /^Boi distribution/ }).click();
+  const menu = (await page.locator(".menu").boundingBox())!;
+  const after = (await pane.boundingBox())!;
+  expect(menu.y).toBeGreaterThanOrEqual(after.y);
+  expect(menu.y + menu.height).toBeLessThanOrEqual(after.y + after.height);
+});
+
 test.describe("at phone width", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
   test("nothing scrolls sideways and the inputs open in a drawer", async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/workspace");
     await settled(page);
     const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(await overflow()).toBe(0);
@@ -221,6 +249,7 @@ test.describe("at phone width", () => {
       expect(await overflow(), tab).toBe(0);
     }
     await expect(page.locator("aside[aria-label=Inputs]")).toBeHidden();
+    expect(await page.locator("[data-case-bar]").evaluate((element) => getComputedStyle(element).position)).toBe("static");
     await page.getByRole("button", { name: /Edit inputs/ }).click();
     const drawer = page.getByRole("dialog", { name: "Inputs" });
     await expect(drawer).toBeVisible();

@@ -5,20 +5,21 @@ import { runCase, type RunResult } from "../src/run";
 const results: FixtureResult[] = runBenchmarks();
 
 describe("benchmark fixtures", () => {
-  it("ships ten fixtures with 28 checks between them", () => {
+  it("ships eleven fixtures with 31 checks between them", () => {
     expect(FIXTURES.map((fixture) => fixture.id)).toEqual([
       "T1-FIXED",
       "T1-LOGN",
       "T1-UNIF",
       "T1-CORR",
       "T2-ORIG",
-      "T2-DEMO",
+      "T2-EG556N",
+      "T2-VOLVE",
       "T4-SIEMEK",
-      "T4-SIEMEK-FIXED",
       "T4-THANDER",
       "T4-KOSOVA",
+      "T4-STATOIL93",
     ]);
-    expect(FIXTURES.reduce((total, fixture) => total + fixture.checks.length, 0)).toBe(28);
+    expect(FIXTURES.reduce((total, fixture) => total + fixture.checks.length, 0)).toBe(31);
   });
 
   it.each(FIXTURES.map((fixture, index) => [fixture.id, index] as const))("%s returns its expected verdict on every check", (_id, index) => {
@@ -34,13 +35,13 @@ describe("benchmark fixtures", () => {
 
   it("returns no FAIL anywhere and DISAGREES only on the four recorded values", () => {
     const all = results.flatMap((result) => result.checks.map((check) => [result.id, check.statistic, check.verdict]));
-    expect(all).toHaveLength(28);
+    expect(all).toHaveLength(31);
     expect(all.filter(([, , verdict]) => verdict === "FAIL")).toEqual([]);
     expect(all.filter(([, , verdict]) => verdict === "DISAGREES WITH PUBLICATION")).toEqual([
       ["T4-SIEMEK", "p10", "DISAGREES WITH PUBLICATION"],
-      ["T4-SIEMEK-FIXED", "p10", "DISAGREES WITH PUBLICATION"],
       ["T4-THANDER", "p90", "DISAGREES WITH PUBLICATION"],
       ["T4-THANDER", "p10", "DISAGREES WITH PUBLICATION"],
+      ["T4-STATOIL93", "p10", "DISAGREES WITH PUBLICATION"],
     ]);
     expect(results.map((result) => result.verdict)).toEqual([
       "PASS",
@@ -49,10 +50,11 @@ describe("benchmark fixtures", () => {
       "PASS",
       "PASS",
       "PASS",
-      "DISAGREES WITH PUBLICATION",
+      "PASS",
       "DISAGREES WITH PUBLICATION",
       "DISAGREES WITH PUBLICATION",
       "PASS",
+      "DISAGREES WITH PUBLICATION",
     ]);
   });
 
@@ -69,6 +71,15 @@ describe("benchmark fixtures", () => {
       for (const rule of fixture.expectedWarnings ?? []) expect(results[index].warnings).toContain(rule);
     });
     expect(results.find((result) => result.id === "T4-KOSOVA")!.warnings).toContain("density-range");
+  });
+
+  it("enters Statoil's 1993 rock volumes as area at a fixed 27 m", () => {
+    const { area, grossThickness } = FIXTURES.find((fixture) => fixture.id === "T4-STATOIL93")!.case.inputs;
+    expect(grossThickness.dist).toEqual({ type: "fixed", value: 27 });
+    if (area.dist.type !== "triangular") throw new Error("expected a triangular area");
+    expect(area.dist.min * 27).toBeCloseTo(36.105368, 4);
+    expect(area.dist.mode * 27).toBeCloseTo(91.203736, 4);
+    expect(area.dist.max * 27).toBeCloseTo(121.91976, 4);
   });
 });
 
