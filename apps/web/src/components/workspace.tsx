@@ -40,9 +40,34 @@ export function Workspace() {
       pane.toggleAttribute("data-more-above", pane.scrollTop > 1);
       pane.toggleAttribute("data-more-below", pane.scrollTop + pane.clientHeight < pane.scrollHeight - 1);
     };
+    const room = () => {
+      const host = root.current;
+      if (!pane || !host) return;
+      const style = getComputedStyle(pane);
+      if (style.position !== "sticky") {
+        host.style.removeProperty("--pane-room");
+        return;
+      }
+      const top = Math.max(pane.getBoundingClientRect().top, parseFloat(style.top) || 0);
+      let bottom = window.innerHeight - 24;
+      const column = pane.parentElement;
+      if (column) bottom = Math.min(bottom, column.getBoundingClientRect().bottom - (parseFloat(getComputedStyle(column).paddingBottom) || 0));
+      const value = `${Math.max(240, Math.floor(bottom - top))}px`;
+      if (host.style.getPropertyValue("--pane-room") !== value) host.style.setProperty("--pane-room", value);
+    };
     const update = () => {
       measure();
+      room();
       edges();
+    };
+    let frame = 0;
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        room();
+        edges();
+      });
     };
     update();
     const observer = new ResizeObserver(update);
@@ -52,9 +77,14 @@ export function Workspace() {
       if (pane.firstElementChild) observer.observe(pane.firstElementChild);
       pane.addEventListener("scroll", edges, { passive: true });
     }
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
     return () => {
       observer.disconnect();
+      cancelAnimationFrame(frame);
       pane?.removeEventListener("scroll", edges);
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
     };
   }, []);
 

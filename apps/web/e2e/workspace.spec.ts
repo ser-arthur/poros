@@ -236,6 +236,45 @@ test("on desktop the case bar stays in view and the inputs scroll on their own",
   expect(menu.y + menu.height).toBeLessThanOrEqual(after.y + after.height);
 });
 
+test("on desktop the inputs scroll to their very end on their own, wherever the page is", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/workspace");
+  await settled(page);
+  const pane = page.locator("[data-pane=inputs]");
+  const fits = () =>
+    pane.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const bar = document.querySelector("[data-case-bar]")!.getBoundingClientRect();
+      return box.top >= bar.bottom && box.bottom <= window.innerHeight - 16;
+    });
+  const scrollInputsToEnd = async () => {
+    const box = (await pane.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + 120);
+    for (let i = 0; i < 12; i++) await page.mouse.wheel(0, 400);
+    await expect.poll(() => pane.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)).toBeLessThan(1);
+    const gap = await pane.evaluate((element) => {
+      const last = element.firstElementChild!.lastElementChild!.getBoundingClientRect();
+      return Math.min(element.getBoundingClientRect().bottom, window.innerHeight) - last.bottom;
+    });
+    expect(gap).toBeGreaterThanOrEqual(0);
+  };
+
+  await expect.poll(fits).toBe(true);
+  await scrollInputsToEnd();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(pane).not.toHaveAttribute("data-more-below");
+
+  await page.mouse.move(1000, 600);
+  await page.mouse.wheel(0, 300);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await expect.poll(fits).toBe(true);
+  await scrollInputsToEnd();
+
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect.poll(fits).toBe(true);
+  await scrollInputsToEnd();
+});
+
 test.describe("at phone width", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 

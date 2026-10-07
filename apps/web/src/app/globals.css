@@ -318,7 +318,8 @@
     .pane {
       position: sticky;
       top: calc(var(--case-bar-h) + 24px);
-      max-height: calc(100svh - var(--case-bar-h) - 48px);
+      max-height: var(--pane-room, calc(100svh - var(--case-bar-h) - 48px));
+      padding-bottom: 8px;
       overflow-y: auto;
       overscroll-behavior: contain;
       scrollbar-gutter: stable;
