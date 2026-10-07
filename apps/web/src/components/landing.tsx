@@ -110,7 +110,7 @@ export function Landing({ data }: { data: LandingData }) {
           <Wordmark height={40} label="Poros" />
         </h1>
         <p className="m-0 max-w-[520px] text-[30px] leading-[1.15] font-medium text-ink-1" style={{ textWrap: "balance" }}>
-          Oil in place as a range you can check.
+          Put a number on the uncertainty.
         </p>
         <p className="m-0 max-w-[540px] text-[15px] leading-[1.6] text-ink-2" style={{ textWrap: "pretty" }}>
           Poros simulates stock-tank oil initially in place in your browser. It reports P90, P50 and P10 with the confidence interval of each, shows which input
