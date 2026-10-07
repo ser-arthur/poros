@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURES } from "../src/benchmark";
-import { DEMO_CASE } from "../src/cases";
+import { EG556N_CASE, VOLVE_CASE } from "../src/cases";
 import { LINK_PREFIX, decodeShareLink, encodeShareLink, fromBase64Url, parseCase, toBase64Url } from "../src/schema";
 import { stream } from "../src/rng";
 import type { Case } from "../src/types";
 
-const examples: [string, Case][] = [["demo", DEMO_CASE], ...FIXTURES.map((fixture): [string, Case] => [fixture.id, fixture.case])];
+const examples: [string, Case][] = [["Volve", VOLVE_CASE], ["EG556N", EG556N_CASE], ...FIXTURES.map((fixture): [string, Case] => [fixture.id, fixture.case])];
 
 describe("share links", () => {
-  it("covers the demo case and all ten fixture cases", () => {
-    expect(examples).toHaveLength(11);
+  it("covers both shipped cases and all eleven fixture cases", () => {
+    expect(examples).toHaveLength(13);
   });
 
   it.each(examples)("round-trips the %s case unchanged", (_name, c) => {
@@ -21,13 +21,14 @@ describe("share links", () => {
     expect(JSON.stringify((back as { case: Case }).case)).toBe(JSON.stringify(c));
   });
 
-  it("keeps the demo link short enough to share", () => {
-    expect(encodeShareLink(DEMO_CASE).length).toBeLessThan(600);
+  it("keeps the shipped cases' links short enough to share", () => {
+    expect(encodeShareLink(VOLVE_CASE).length).toBeLessThan(600);
+    expect(encodeShareLink(EG556N_CASE).length).toBeLessThan(600);
   });
 
   it("rejects a link that is not a Poros case", () => {
     const message = "This link does not hold a Poros case. Check that it was copied in full.";
-    for (const fragment of ["#", "#x1.abc", "#c1.@@@", "#c1.AAAA", encodeShareLink(DEMO_CASE).slice(0, 40)]) {
+    for (const fragment of ["#", "#x1.abc", "#c1.@@@", "#c1.AAAA", encodeShareLink(EG556N_CASE).slice(0, 40)]) {
       expect(decodeShareLink(fragment)).toEqual({ ok: false, error: { path: "", message } });
     }
   });
@@ -43,7 +44,7 @@ describe("share links", () => {
 
 describe("parsing", () => {
   const broken = (edit: (raw: Record<string, any>) => void) => {
-    const raw = structuredClone(DEMO_CASE) as unknown as Record<string, any>;
+    const raw = structuredClone(EG556N_CASE) as unknown as Record<string, any>;
     edit(raw);
     return parseCase(raw);
   };

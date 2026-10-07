@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { DEMO_CASE, runCase } from "@poros/engine";
+import { EG556N_CASE, runCase } from "@poros/engine";
 import { chartSvg, escapeXml, tableCsv } from "../src/lib/chart-export";
 import { provenanceLines } from "../src/lib/labels";
 
@@ -52,16 +52,16 @@ describe("chart export", () => {
   });
 
   it("states the conditions and run behind every export", () => {
-    const result = runCase({ ...DEMO_CASE, simulation: { runs: 2_000, seed: 3, sampling: "lhs" } });
+    const result = runCase({ ...EG556N_CASE, simulation: { runs: 2_000, seed: 3, sampling: "lhs" } });
     if (!result.ok) throw new Error("run failed");
     expect(provenanceLines(result)).toEqual([
       "Stock-tank volumes at 60 °F and 14.696 psia; results in million stock-tank barrels.",
       `2,000 runs, seed 3, Latin Hypercube, Poros engine ${result.engineVersion}.`,
     ]);
     const mass = runCase({
-      ...DEMO_CASE,
+      ...EG556N_CASE,
       units: { preset: "uk", output: "Mt" },
-      inputs: { ...DEMO_CASE.inputs, density: { unit: "kg/m3", dist: { type: "fixed", value: 850 } } },
+      inputs: { ...EG556N_CASE.inputs, density: { unit: "kg/m3", dist: { type: "fixed", value: 850 } } },
       simulation: { runs: 2_000, seed: 3, sampling: "lhs" },
     });
     if (!mass.ok) throw new Error("run failed");

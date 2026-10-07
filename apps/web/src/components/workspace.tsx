@@ -28,6 +28,35 @@ export function Workspace() {
   const [fallbackLink, setFallbackLink] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   const initial = useRef<Case>(DEMO_CASE);
+  const root = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const bar = root.current?.querySelector<HTMLElement>("[data-case-bar]");
+    if (!bar) return;
+    const pane = root.current?.querySelector<HTMLElement>("[data-pane=inputs]");
+    const measure = () => root.current?.style.setProperty("--case-bar-h", `${Math.round(bar.getBoundingClientRect().height)}px`);
+    const edges = () => {
+      if (!pane) return;
+      pane.toggleAttribute("data-more-above", pane.scrollTop > 1);
+      pane.toggleAttribute("data-more-below", pane.scrollTop + pane.clientHeight < pane.scrollHeight - 1);
+    };
+    const update = () => {
+      measure();
+      edges();
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(bar);
+    if (pane) {
+      observer.observe(pane);
+      if (pane.firstElementChild) observer.observe(pane.firstElementChild);
+      pane.addEventListener("scroll", edges, { passive: true });
+    }
+    return () => {
+      observer.disconnect();
+      pane?.removeEventListener("scroll", edges);
+    };
+  }, []);
 
   useEffect(() => {
     const parsed = caseFromHash(window.location.hash);
@@ -155,8 +184,10 @@ export function Workspace() {
   const panel = <InputsPanel value={value} validation={validation} result={engine.result} resultCase={engine.resultCase} dispatch={dispatch} />;
 
   return (
-    <div className="flex flex-1 flex-col">
-      {linkError && <ErrorBox className="mx-4 mt-4 sm:mx-8" lines={[{ text: `This link could not be read (${linkError}). Showing the demo case instead.` }]} />}
+    <div ref={root} className="flex flex-1 flex-col" data-workspace>
+      {linkError && (
+        <ErrorBox className="mx-4 mt-4 sm:mx-8" lines={[{ text: `This link could not be read (${linkError}). Showing the Volve case instead.` }]} />
+      )}
       <CaseBar
         value={value}
         dispatch={dispatch}
@@ -186,7 +217,7 @@ export function Workspace() {
         </button>
       </div>
       <main className="flex min-h-[100svh] flex-1 items-start gap-6 px-4 pb-12 pt-4 sm:px-8 lg:pt-6">
-        <aside aria-label="Inputs" className="hidden w-[360px] shrink-0 lg:block xl:w-[400px]" data-panel-inputs>
+        <aside aria-label="Inputs" className="pane hidden w-[376px] shrink-0 lg:block xl:w-[416px]" data-panel-inputs data-pane="inputs">
           {panel}
         </aside>
         <div className="min-w-0 flex-1">

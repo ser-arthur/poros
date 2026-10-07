@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DEMO_CASE, runCase, type Case } from "@poros/engine";
+import { EG556N_CASE, runCase, type Case } from "@poros/engine";
 import type { Runner, RunOutcome } from "../src/lib/runner";
 import { LIVE_DELAY_MS, useEngine } from "../src/lib/use-engine";
 
@@ -18,7 +18,7 @@ function fakeRunner() {
   return { create, calls, disposed: () => disposed };
 }
 
-const sized = (runs: number, seed = 3): Case => ({ ...DEMO_CASE, simulation: { runs, seed, sampling: "lhs" } });
+const sized = (runs: number, seed = 3): Case => ({ ...EG556N_CASE, simulation: { runs, seed, sampling: "lhs" } });
 
 async function finish(call: Call) {
   await act(async () => {

@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useState } from "react";
-import { DEMO_CASE, validateCase } from "@poros/engine";
+import { EG556N_CASE, validateCase } from "@poros/engine";
 import { caseReducer, type CaseAction } from "../src/lib/case-state";
 import { InputsPanel } from "../src/components/inputs-panel";
 import { areaTier, cloudPoints, grainRadius, netBands, trendLine, waterHeight } from "../src/components/marks";
@@ -11,7 +11,7 @@ import { TERMS } from "../src/lib/explainers";
 afterEach(cleanup);
 
 function Panel() {
-  const [c, setC] = useState(DEMO_CASE);
+  const [c, setC] = useState(EG556N_CASE);
   const dispatch = (action: CaseAction) => setC((current) => caseReducer(current, action));
   return <InputsPanel value={c} validation={validateCase(c)} result={null} resultCase={null} dispatch={dispatch} />;
 }

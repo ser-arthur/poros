@@ -17,7 +17,7 @@ import {
   type RunFailure,
   type RunResult,
 } from "@poros/engine";
-import { SERIES, caseDifferences, comparable, p50Shift, sentence, signedShare, summaryLine, type Comparable } from "@/lib/compare";
+import { SERIES, caseDifferences, comparable, labelDuplicates, p50Shift, sentence, signedShare, summaryLine, type Comparable } from "@/lib/compare";
 import { workerRunner } from "@/lib/runner";
 import {
   SAVED_LIMIT,
@@ -36,7 +36,7 @@ import { ChartFigure, ExportContext, Tooltip, localPoint, percentTick, tick } fr
 import { Close, External, Spinner, Upload } from "./icons";
 import { Toast, type ToastMessage } from "./messages";
 
-type Entry = { id: string; slot: number; name: string; case: Case; key: string; current: boolean };
+type Entry = { id: string; slot: number; name: string; case: Case; key: string; current: boolean; savedAt?: string };
 type Outcome = RunResult | RunFailure | "running" | "waiting";
 
 const CHANCES = [0.99, 0.9, 0.75, 0.5, 0.25, 0.1, 0.01];
@@ -60,9 +60,9 @@ export function Compare() {
     for (const scenario of [...saved].sort((a, b) => a.slot - b.slot)) {
       const key = caseKey(scenario.case);
       if (key === currentKey) continue;
-      list.push({ id: scenario.id, slot: scenario.slot, name: scenario.case.meta.name, case: scenario.case, key, current: false });
+      list.push({ id: scenario.id, slot: scenario.slot, name: scenario.case.meta.name, case: scenario.case, key, current: false, savedAt: scenario.savedAt });
     }
-    return list;
+    return labelDuplicates(list);
   }, [current, saved]);
 
   const keys = entries.map((entry) => entry.key).join(" ");
@@ -189,7 +189,7 @@ export function Compare() {
             <Swatch slot={entry.slot} />
             <span className="truncate">{entry.name}</span>
             {entry.current && <span className="rounded-full border border-line-4 px-2 text-[11.5px] text-ink-3">current</span>}
-            <Link href={`/${hashFor(entry.case)}`} className="info" aria-label={`Open ${entry.name} in the workspace`}>
+            <Link href={`/workspace${hashFor(entry.case)}`} className="info" aria-label={`Open ${entry.name} in the workspace`}>
               <External size={13} />
             </Link>
             {!entry.current && (

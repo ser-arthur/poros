@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { DEMO_CASE } from "../src/cases";
+import { EG556N_CASE } from "../src/cases";
 import { formatCount, formatPercent } from "../src/units";
 import { validateCase } from "../src/validate";
 import type { Case, Message } from "../src/types";
 
-const demo = (): Case => structuredClone(DEMO_CASE);
+const demo = (): Case => structuredClone(EG556N_CASE);
 const loose = (value: unknown) => value as never;
 
 function messages(c: Case): [string, string, string][] {
@@ -12,7 +12,7 @@ function messages(c: Case): [string, string, string][] {
   return [...result.errors, ...result.warnings].map((message: Message) => [message.rule, message.field, message.text]);
 }
 
-describe("the demo case", () => {
+describe("the EG556N case", () => {
   it("passes with no errors or warnings and prepares every input", () => {
     const result = validateCase(demo());
     expect(result.ok).toBe(true);

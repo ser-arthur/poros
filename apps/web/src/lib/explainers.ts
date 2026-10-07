@@ -94,6 +94,6 @@ export const INPUT_NOTES = {
   ntg: "The share of the gross interval that is reservoir rock able to hold and flow oil.",
   porosity: "The share of the rock's volume that is pore space.",
   sw: "The share of the pore space filled with water rather than oil.",
-  boi: "How many reservoir barrels shrink to one stock-tank barrel as gas leaves the oil on its way to surface.",
+  boi: "How many volumes of reservoir oil shrink to one volume of stock-tank oil as gas leaves it on the way to surface.",
   density: "Stock-tank oil density, used only to turn volumes into tonnes.",
 } as const;

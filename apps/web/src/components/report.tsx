@@ -5,7 +5,6 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ALL_KEYS,
   DEMO_CASE,
-  FIELD_LABELS,
   INPUT_NAMES,
   UNITS,
   formatCount,
@@ -18,7 +17,7 @@ import {
   type RunFailure,
   type RunResult,
 } from "@poros/engine";
-import { DIST_LABELS, fieldValue, fieldsOf } from "@/lib/case-state";
+import { DIST_LABELS, enteredText } from "@/lib/case-state";
 import { TERMS } from "@/lib/explainers";
 import { SAMPLING_NAMES, pairName, provenanceLines, quantityText } from "@/lib/labels";
 import { signed } from "@/lib/number";
@@ -32,7 +31,7 @@ import { ContributionChart, TornadoChart } from "./charts/sensitivity";
 import { Spinner, Wordmark } from "./icons";
 import { useTheme } from "./site-shell";
 
-type State = { case: Case; source: "link" | "workspace" | "demo"; error: string | null } | null;
+type State = { case: Case; source: "link" | "workspace" | "opening"; error: string | null } | null;
 
 export function Report() {
   const [state, setState] = useState<State>(null);
@@ -45,13 +44,13 @@ export function Report() {
     if (parsed.kind === "case") setState({ case: parsed.value, source: "link", error: null });
     else {
       const current = readCurrent();
-      setState({ case: current ?? DEMO_CASE, source: current ? "workspace" : "demo", error: parsed.kind === "error" ? parsed.message : null });
+      setState({ case: current ?? DEMO_CASE, source: current ? "workspace" : "opening", error: parsed.kind === "error" ? parsed.message : null });
     }
   }, []);
 
   useEffect(() => {
     if (!state) return;
-    setLink(shareUrl(state.case, { origin: window.location.origin, pathname: "/" }));
+    setLink(shareUrl(state.case, { origin: window.location.origin, pathname: "/workspace" }));
     const runner = workerRunner();
     let cancelled = false;
     runner
@@ -109,7 +108,7 @@ export function Report() {
             ? "Report for the case in this link."
             : state.source === "workspace"
               ? "Report for the case open in your workspace."
-              : "Report for the demo case."}{" "}
+              : "Report for the Volve case."}{" "}
           Your browser&apos;s print dialogue can save it as a PDF.
         </p>
         <button type="button" className="cta" onClick={() => window.print()}>
@@ -245,16 +244,6 @@ export function Report() {
       </footer>
     </main>
   );
-}
-
-function enteredText(input: Input): string {
-  return fieldsOf(input.dist)
-    .map((field) => {
-      const value = fieldValue(input.dist, field);
-      return value === undefined ? "" : `${FIELD_LABELS[field]} ${quantityText(value, input.unit)}`;
-    })
-    .filter(Boolean)
-    .join(", ");
 }
 
 function ReportTable({ head, rows }: { head: string[]; rows: string[][] }) {

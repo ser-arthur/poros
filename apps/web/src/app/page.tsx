@@ -1,5 +1,6 @@
-import { Workspace } from "@/components/workspace";
+import { Landing } from "@/components/landing";
+import { landingData } from "@/lib/landing";
 
 export default function Page() {
-  return <Workspace />;
+  return <Landing data={landingData()} />;
 }

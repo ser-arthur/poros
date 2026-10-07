@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useState } from "react";
-import { DEMO_CASE, validateCase, type Case } from "@poros/engine";
+import { EG556N_CASE, validateCase, type Case } from "@poros/engine";
 import { caseReducer, type CaseAction } from "../src/lib/case-state";
 import { CaseBar, presetSummary, type Status } from "../src/components/case-bar";
 import { InputCard } from "../src/components/input-card";
@@ -10,7 +10,7 @@ import { Notice } from "../src/components/results";
 
 afterEach(cleanup);
 
-function Card({ start = DEMO_CASE }: { start?: Case }) {
+function Card({ start = EG556N_CASE }: { start?: Case }) {
   const [c, setC] = useState(start);
   const dispatch = (action: CaseAction) => setC((current) => caseReducer(current, action));
   const validation = validateCase(c);
@@ -18,7 +18,7 @@ function Card({ start = DEMO_CASE }: { start?: Case }) {
   return <InputCard k="porosity" input={c.inputs.porosity} prepared={validation.prepared?.inputs.porosity} messages={messages} dispatch={dispatch} />;
 }
 
-function bar(overrides: Partial<Parameters<typeof CaseBar>[0]> = {}, value: Case = DEMO_CASE, status: Status = { kind: "current" }) {
+function bar(overrides: Partial<Parameters<typeof CaseBar>[0]> = {}, value: Case = EG556N_CASE, status: Status = { kind: "current" }) {
   const props = {
     value,
     dispatch: vi.fn(),
@@ -55,7 +55,7 @@ describe("messages inside an input card", () => {
   });
 
   it("shows warnings in one outlined box with the name dropped from view", () => {
-    render(<Card start={caseReducer(DEMO_CASE, { type: "distribution", key: "porosity", dist: "normal" })} />);
+    render(<Card start={caseReducer(EG556N_CASE, { type: "distribution", key: "porosity", dist: "normal" })} />);
     fireEvent.change(screen.getByLabelText("P10 (high)"), { target: { value: "0.99" } });
     const box = document.querySelector(".message.warning");
     expect(box).not.toBeNull();
@@ -84,7 +84,7 @@ describe("the case bar", () => {
   });
 
   it("draws the Monte Carlo mark when that method is chosen", () => {
-    bar({}, caseReducer(DEMO_CASE, { type: "sampling", value: "mc" }));
+    bar({}, caseReducer(EG556N_CASE, { type: "sampling", value: "mc" }));
     const strip = screen.getByRole("button", { name: /Monte Carlo: edit in the Simulation card/ });
     expect(strip.querySelector("[data-sampling=mc] svg circle")).not.toBeNull();
     expect(strip.querySelector("[data-sampling=mc] svg path")).toBeNull();
@@ -98,7 +98,7 @@ describe("the case bar", () => {
       [{ kind: "invalid", count: 2 }, "2 entries to fix"],
     ];
     for (const [status, text] of states) {
-      const props = bar({}, DEMO_CASE, status);
+      const props = bar({}, EG556N_CASE, status);
       const run = screen.getByRole("button", { name: "Run" });
       expect(run.className).toContain("cta");
       const shown = document.querySelector(`[data-status=${status.kind}]`)!;
@@ -114,7 +114,7 @@ describe("the case bar", () => {
 });
 
 function Panel() {
-  const [c, setC] = useState(DEMO_CASE);
+  const [c, setC] = useState(EG556N_CASE);
   const dispatch = (action: CaseAction) => setC((current) => caseReducer(current, action));
   return <InputsPanel value={c} validation={validateCase(c)} result={null} resultCase={null} dispatch={dispatch} />;
 }
@@ -134,8 +134,8 @@ describe("previews while one input is broken", () => {
 
 describe("the sampling toggle", () => {
   it("puts each method's mark on its option", () => {
-    const validation = validateCase(DEMO_CASE);
-    render(<InputsPanel value={DEMO_CASE} validation={validation} result={null} resultCase={null} dispatch={vi.fn()} />);
+    const validation = validateCase(EG556N_CASE);
+    render(<InputsPanel value={EG556N_CASE} validation={validation} result={null} resultCase={null} dispatch={vi.fn()} />);
     const lhs = screen.getByRole("radio", { name: "Latin Hypercube" });
     const mc = screen.getByRole("radio", { name: "Monte Carlo" });
     expect(lhs.getAttribute("aria-checked")).toBe("true");

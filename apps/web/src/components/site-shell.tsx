@@ -15,7 +15,7 @@ export function useTheme() {
 }
 
 export const PAGES = [
-  { href: "/", label: "Workspace" },
+  { href: "/workspace", label: "Workspace" },
   { href: "/compare", label: "Compare" },
   { href: "/benchmarks", label: "Benchmarks" },
   { href: "/methods", label: "Methods" },

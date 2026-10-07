@@ -12,6 +12,8 @@ describe("public interface", () => {
       "runBenchmarks",
       "FIXTURES",
       "DEMO_CASE",
+      "VOLVE_CASE",
+      "EG556N_CASE",
       "ENGINE_VERSION",
       "PRESETS",
       "UNITS",

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEMO_CASE, runCase } from "@poros/engine";
+import { EG556N_CASE, runCase } from "@poros/engine";
 import type { RunRequest } from "@poros/engine/worker";
 import { download } from "../src/lib/export";
 import { listOf, pairName, quantityText, unitButtonLabel, unitLabel } from "../src/lib/labels";
@@ -34,7 +34,7 @@ describe("the worker runner", () => {
     const worker = FakeWorker.last!;
     expect(worker.url.pathname.endsWith("/workers/engine.worker.ts")).toBe(true);
     expect(worker.options).toEqual({ type: "module" });
-    const small = { ...DEMO_CASE, simulation: { runs: 1_000, seed: 3, sampling: "lhs" as const } };
+    const small = { ...EG556N_CASE, simulation: { runs: 1_000, seed: 3, sampling: "lhs" as const } };
     const first = runner.run(small);
     const second = runner.run(small, { columns: true });
     expect(worker.posted.map((request) => [request.id, request.columns])).toEqual([
@@ -53,7 +53,7 @@ describe("the worker runner", () => {
   it("rejects pending runs when the worker fails", async () => {
     vi.stubGlobal("Worker", FakeWorker);
     const runner = workerRunner();
-    const pending = runner.run(DEMO_CASE);
+    const pending = runner.run(EG556N_CASE);
     let prevented = false;
     FakeWorker.last!.onerror!({ message: "", preventDefault: () => (prevented = true) });
     await expect(pending).rejects.toThrow("The engine stopped unexpectedly.");

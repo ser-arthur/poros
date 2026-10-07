@@ -1,14 +1,14 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 
-const recorded = JSON.parse(readFileSync(new URL("../../../packages/engine/test/fixtures/demo-summary.json", import.meta.url), "utf8")) as Record<
+const recorded = JSON.parse(readFileSync(new URL("../../../packages/engine/test/fixtures/volve-summary.json", import.meta.url), "utf8")) as Record<
   string,
   number | string
 >;
 const KEYS = ["p90", "p50", "p10", "mean", "sd", "deterministic"] as const;
 
-test("the demo case matches the engine's recorded results to 1e-9 in this browser", async ({ page }) => {
-  await page.goto("/");
+test("the Volve case matches the engine's recorded results to 1e-9 in this browser", async ({ page }) => {
+  await page.goto("/workspace");
   await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
   await expect(page.locator("[data-provenance]")).toContainText(`engine ${recorded.engineVersion}`);
   const values = JSON.parse((await page.locator("[data-results=hero]").getAttribute("data-values"))!) as Record<string, number>;
@@ -19,7 +19,7 @@ test("the demo case matches the engine's recorded results to 1e-9 in this browse
 });
 
 test("a share link reproduces the same results in a fresh context of this browser", async ({ page, browser }) => {
-  await page.goto("/");
+  await page.goto("/workspace");
   await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
   await page.getByRole("textbox", { name: "Seed", exact: true }).first().fill("21");
   await page.getByRole("textbox", { name: "Runs", exact: true }).first().fill("40000");

@@ -62,7 +62,11 @@ export function CaseBar({
   const seedText = Number.isFinite(seed) ? `Seed ${seed}` : "Seed not set";
   const Mark = SAMPLING_MARKS[sampling];
   return (
-    <section aria-label="Case" className="flex flex-wrap items-center justify-between gap-4 border-b border-line-1 px-4 py-4 sm:px-8">
+    <section
+      aria-label="Case"
+      className="flex flex-wrap items-center justify-between gap-4 border-b border-line-1 bg-ground px-4 py-4 sm:px-8 lg:sticky lg:top-0 lg:z-[35]"
+      data-case-bar
+    >
       <div className="flex min-w-0 flex-wrap items-center gap-x-[18px] gap-y-2.5">
         <CaseName value={value} dispatch={dispatch} />
         <div className="flex flex-wrap items-center gap-2" data-group="units">

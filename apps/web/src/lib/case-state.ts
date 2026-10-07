@@ -1,4 +1,5 @@
 import {
+  FIELD_LABELS,
   INPUT_DIMENSION,
   Truncated,
   Z90,
@@ -20,6 +21,7 @@ import {
   type PresetId,
   type Sampling,
 } from "@poros/engine";
+import { quantityText } from "./labels";
 import { roundTo } from "./number";
 
 export type DistField = "value" | "p90" | "p50" | "p10" | "mean" | "sd" | "min" | "mode" | "max";
@@ -289,4 +291,14 @@ export function messagesAt(messages: readonly Message[], prefix: string): Messag
 
 export function fieldMessages(messages: readonly Message[], key: CorrelatableKey, field: DistField): Message[] {
   return messages.filter((message) => message.field === `inputs.${key}.dist.${field}`);
+}
+
+export function enteredText(input: Input): string {
+  return fieldsOf(input.dist)
+    .map((field) => {
+      const value = fieldValue(input.dist, field);
+      return value === undefined ? "" : `${FIELD_LABELS[field]} ${quantityText(value, input.unit)}`;
+    })
+    .filter(Boolean)
+    .join(", ");
 }

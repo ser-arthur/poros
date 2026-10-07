@@ -18,9 +18,9 @@ async function numbers(page: Page, selector: string): Promise<string[]> {
 
 for (const preset of PRESETS) {
   test(`units scan in the ${preset.label} preset`, async ({ page }) => {
-    await page.goto("/");
+    await page.goto("/workspace");
     await expect(page.locator("[data-status=current]")).toBeVisible();
-    if (preset.label !== "UK") {
+    if (preset.label !== "Norway") {
       await page.getByRole("button", { name: /^Unit preset/ }).click();
       await page.getByRole("menuitemradio", { name: preset.menu }).click();
       await page.getByRole("button", { name: "Run", exact: true }).click();

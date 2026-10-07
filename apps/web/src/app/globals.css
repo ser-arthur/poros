@@ -310,6 +310,35 @@
     background: var(--ground);
   }
 
+  [data-workspace] {
+    --case-bar-h: 112px;
+  }
+
+  @media (min-width: 1024px) {
+    .pane {
+      position: sticky;
+      top: calc(var(--case-bar-h) + 24px);
+      max-height: calc(100svh - var(--case-bar-h) - 48px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-gutter: stable;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ink-3) transparent;
+    }
+
+    .pane[data-more-below] {
+      mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent);
+    }
+
+    .pane[data-more-above] {
+      mask-image: linear-gradient(to bottom, transparent, #000 24px);
+    }
+
+    .pane[data-more-above][data-more-below] {
+      mask-image: linear-gradient(to bottom, transparent, #000 24px, #000 calc(100% - 40px), transparent);
+    }
+  }
+
   .card-head {
     display: flex;
     align-items: center;

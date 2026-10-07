@@ -38,11 +38,21 @@ export function useKeepInView(open: boolean, ref: React.RefObject<HTMLElement | 
     if (!open || !element) return;
     element.style.transform = "";
     const rect = element.getBoundingClientRect();
-    const margin = 16;
+    const pane = element.closest<HTMLElement>("[data-pane]");
+    const box = pane && getComputedStyle(pane).overflowY !== "visible" ? pane.getBoundingClientRect() : null;
+    const margin = box ? 8 : 16;
+    const left = box ? box.left + margin : margin;
+    const right = box ? Math.min(box.right - margin, window.innerWidth - 16) : window.innerWidth - margin;
     let shift = 0;
-    if (rect.right > window.innerWidth - margin) shift = window.innerWidth - margin - rect.right;
-    if (rect.left + shift < margin) shift = margin - rect.left;
-    if (shift !== 0) element.style.transform = `translateX(${Math.round(shift)}px)`;
+    if (rect.right > right) shift = right - rect.right;
+    if (rect.left + shift < left) shift = left - rect.left;
+    let lift = 0;
+    if (box && rect.bottom > Math.min(box.bottom, window.innerHeight) - margin) {
+      const anchor = element.parentElement?.getBoundingClientRect().height ?? 0;
+      const above = rect.top - anchor - 12 - rect.height;
+      if (above >= Math.max(box.top, 0) + margin) lift = -(rect.height + anchor + 12);
+    }
+    if (shift !== 0 || lift !== 0) element.style.transform = `translate(${Math.round(shift)}px, ${Math.round(lift)}px)`;
   }, [open, ref]);
 }
 

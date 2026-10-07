@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { useState } from "react";
-import { DEMO_CASE, validateCase, type Case } from "@poros/engine";
+import { EG556N_CASE, validateCase, type Case } from "@poros/engine";
 import { caseReducer, type CaseAction } from "../src/lib/case-state";
 import { Explainer } from "../src/components/explainer";
 import { InputCard } from "../src/components/input-card";
@@ -9,7 +9,7 @@ import { NumberField } from "../src/components/number-field";
 
 afterEach(cleanup);
 
-function Harness({ start = DEMO_CASE }: { start?: Case }) {
+function Harness({ start = EG556N_CASE }: { start?: Case }) {
   const [c, setC] = useState(start);
   const dispatch = (action: CaseAction) => setC((current) => caseReducer(current, action));
   const validation = validateCase(c);

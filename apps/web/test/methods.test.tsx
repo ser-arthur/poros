@@ -12,6 +12,7 @@ describe("the Methods page", () => {
     const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
     expect(headings).toEqual([
       "The model",
+      "The Volve case",
       "Distributions",
       "Physical limits",
       "Units and constants",

@@ -118,8 +118,28 @@ export function summaryLine(entries: { name: string; values: Comparable }[]): st
   const current = entries[0].values;
   const shift = Math.max(...entries.slice(1).map((entry) => Math.abs(p50Shift(entry.values, current))));
   const range =
-    low === high
+    formatNumber(low.values.ratio) === formatNumber(high.values.ratio)
       ? `P10/P90 is ${formatNumber(low.values.ratio)} for every scenario`
       : `P10/P90 runs from ${formatNumber(low.values.ratio)} for ${low.name} to ${formatNumber(high.values.ratio)} for ${high.name}`;
   return `${range}, and the P50 moves by up to ${formatPercent(shift)} from the current case.`;
+}
+
+function savedLabel(savedAt: string | undefined): string {
+  const date = savedAt ? new Date(savedAt) : null;
+  if (!date || Number.isNaN(date.getTime())) return "saved";
+  return `saved ${date.toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}`;
+}
+
+export function labelDuplicates<T extends { name: string; current: boolean; savedAt?: string }>(entries: T[]): T[] {
+  const counts = new Map<string, number>();
+  for (const entry of entries) counts.set(entry.name, (counts.get(entry.name) ?? 0) + 1);
+  const used = new Set(entries.filter((entry) => entry.current || counts.get(entry.name) === 1).map((entry) => entry.name));
+  return entries.map((entry) => {
+    if (entry.current || counts.get(entry.name) === 1) return entry;
+    const base = `${entry.name} (${savedLabel(entry.savedAt)})`;
+    let name = base;
+    for (let n = 2; used.has(name); n++) name = `${base.slice(0, -1)}, ${n})`;
+    used.add(name);
+    return { ...entry, name };
+  });
 }
