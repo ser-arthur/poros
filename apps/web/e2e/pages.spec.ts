@@ -133,6 +133,39 @@ test("Methods lists every section and the long form of every term", async ({ pag
   await expect(page).toHaveURL(/#statistics$/);
 });
 
+test("the header stays in view on every page, and links within a page land just below it", async ({ page }) => {
+  const header = page.locator("[data-site-header]");
+  const below = async (selector: string) => {
+    const top = (await page.locator(selector).boundingBox())!.y;
+    const bottom = (await header.boundingBox())!.height;
+    const end = await page.evaluate(() => window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1);
+    return top >= bottom && (top <= bottom + 40 || end);
+  };
+  for (const width of [1440, 375]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const path of ["/", "/workspace", "/compare", "/benchmarks", "/methods"]) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await header.evaluate((element) => getComputedStyle(element).position), `${path} at ${width}`).toBe("sticky");
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+      await expect.poll(async () => Math.round((await header.boundingBox())!.y), `${path} at ${width}`).toBe(0);
+    }
+    await page.goto("/methods#volve");
+    await expect.poll(() => below("#volve"), `Methods opened at Volve, ${width}`).toBe(true);
+    await page.goto("/benchmarks");
+    await page.locator("[data-benchmark-questions] a").last().click();
+    const last = await page.locator("[data-benchmark-questions] a").last().getAttribute("href");
+    await expect.poll(() => below(last!), `Benchmarks question link, ${width}`).toBe(true);
+  }
+  await page.setViewportSize({ width: 1440, height: 800 });
+  await page.goto("/methods");
+  const contents = page.getByRole("navigation", { name: "On this page" });
+  await contents.getByRole("link").last().click();
+  const target = await contents.getByRole("link").last().getAttribute("href");
+  await expect.poll(() => below(target!)).toBe(true);
+  expect((await contents.boundingBox())!.y).toBeGreaterThanOrEqual((await header.boundingBox())!.height);
+});
+
 test.describe("at phone width", () => {
   test.use({ viewport: { width: 375, height: 812 } });
 

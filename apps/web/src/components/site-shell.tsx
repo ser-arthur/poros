@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ENGINE_VERSION } from "@poros/engine";
 import { Moon, Sun, Wordmark } from "./icons";
 
@@ -52,10 +52,26 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
 function Header({ theme, onTheme }: { theme: Theme; onTheme: () => void }) {
   const pathname = usePathname();
-  const pinned = pathname === "/workspace";
+  const ref = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    const header = ref.current;
+    if (!header) return;
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty("--site-header-h", `${Math.round(header.getBoundingClientRect().height)}px`);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--site-header-h");
+    };
+  }, []);
+
   return (
     <header
-      className={`no-print flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line-1 bg-ground px-4 py-2 sm:px-8 sm:py-3 md:gap-y-0${pinned ? " sticky top-0 z-40" : ""}`}
+      ref={ref}
+      className="no-print sticky top-0 z-40 flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line-1 bg-ground px-4 py-2 sm:px-8 sm:py-3 md:gap-y-0"
       data-site-header
     >
       <div className="flex items-center gap-3.5">

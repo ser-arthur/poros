@@ -158,6 +158,19 @@
 @layer base {
   html {
     background: var(--ground);
+    scroll-padding-top: calc(var(--site-header-h, 100px) + 16px);
+  }
+
+  @media (min-width: 640px) {
+    html {
+      scroll-padding-top: calc(var(--site-header-h, 103px) + 16px);
+    }
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-top: calc(var(--site-header-h, 59px) + 16px);
+    }
   }
 
   body {

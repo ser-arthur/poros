@@ -123,7 +123,10 @@ function presetRows() {
 export function Methods() {
   return (
     <div className="mx-auto flex w-full max-w-[1240px] gap-10 px-4 py-8 sm:px-8">
-      <nav aria-label="On this page" className="sticky top-6 hidden h-fit w-[200px] shrink-0 flex-col gap-1 text-[13px] lg:flex">
+      <nav
+        aria-label="On this page"
+        className="sticky top-[calc(var(--site-header-h,0px)+24px)] hidden h-fit w-[200px] shrink-0 flex-col gap-1 text-[13px] lg:flex"
+      >
         <span className="mb-1 text-[12px] text-ink-3">On this page</span>
         {SECTIONS.map((section) => (
           <a key={section.id} href={`#${section.id}`} className="py-0.5">

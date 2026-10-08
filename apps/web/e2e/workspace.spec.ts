@@ -242,8 +242,6 @@ test("on desktop the header and case bar stay in view and the inputs scroll on t
   await page.mouse.wheel(0, 2000);
   await expect.poll(async () => Math.round((await header.boundingBox())!.y)).toBe(0);
   await expect(page.locator("[data-case-strip]")).toBeHidden();
-  await page.goto("/methods");
-  expect(await header.evaluate((element) => getComputedStyle(element).position)).toBe("static");
 });
 
 test("on desktop the inputs scroll to their very end on their own, wherever the page is", async ({ page }) => {
@@ -340,7 +338,5 @@ test.describe("at phone width", () => {
     await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await expect(strip).toBeHidden();
-    await page.goto("/methods");
-    expect(await header.evaluate((element) => getComputedStyle(element).position)).toBe("static");
   });
 });
