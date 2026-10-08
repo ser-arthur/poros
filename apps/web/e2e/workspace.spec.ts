@@ -241,6 +241,7 @@ test("on desktop the header and case bar stay in view and the inputs scroll on t
   await page.mouse.move(900, 700);
   await page.mouse.wheel(0, 2000);
   await expect.poll(async () => Math.round((await header.boundingBox())!.y)).toBe(0);
+  await expect(page.locator("[data-case-strip]")).toBeHidden();
   await page.goto("/methods");
   expect(await header.evaluate((element) => getComputedStyle(element).position)).toBe("static");
 });
@@ -298,7 +299,6 @@ test.describe("at phone width", () => {
     }
     await expect(page.locator("aside[aria-label=Inputs]")).toBeHidden();
     expect(await page.locator("[data-case-bar]").evaluate((element) => getComputedStyle(element).position)).toBe("static");
-    expect(await page.locator("[data-site-header]").evaluate((element) => getComputedStyle(element).position)).toBe("static");
     await page.getByRole("button", { name: /Edit inputs/ }).click();
     const drawer = page.getByRole("dialog", { name: "Inputs" });
     await expect(drawer).toBeVisible();
@@ -312,5 +312,35 @@ test.describe("at phone width", () => {
     await expect(settings.getByRole("textbox", { name: "Runs", exact: true })).toBeFocused();
     await settings.getByRole("button", { name: "Show results" }).click();
     await expect(settings).toBeHidden();
+  });
+
+  test("the header stays in view and a slim strip takes over from the case bar", async ({ page }) => {
+    await page.goto("/workspace");
+    await settled(page);
+    const header = page.locator("[data-site-header]");
+    const strip = page.locator("[data-case-strip]");
+    const logo = (await header.getByRole("link", { name: "Poros home" }).boundingBox())!;
+    const tabs = (await header.getByRole("navigation", { name: "Main" }).boundingBox())!;
+    expect(Math.round(tabs.y - (logo.y + logo.height))).toBe(8);
+    await expect(strip).toBeHidden();
+    await expect(page.locator("[data-status]")).toHaveCount(1);
+    await page.evaluate(() => window.scrollTo(0, 900));
+    await expect(strip).toBeVisible();
+    const headerBox = (await header.boundingBox())!;
+    expect(headerBox.y).toBe(0);
+    await expect.poll(async () => Math.round((await strip.boundingBox())!.y)).toBe(Math.round(headerBox.height));
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+    await strip.getByRole("button", { name: "Inputs", exact: true }).click();
+    const drawer = page.getByRole("dialog", { name: "Inputs" });
+    await drawer.getByRole("textbox", { name: "Seed", exact: true }).fill("7");
+    await drawer.getByRole("button", { name: "Show results" }).click();
+    await expect(drawer).toBeHidden();
+    await expect(strip).toContainText("Edited since the last run");
+    await strip.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.locator("[data-status=current]")).toBeVisible({ timeout: 60_000 });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect(strip).toBeHidden();
+    await page.goto("/methods");
+    expect(await header.evaluate((element) => getComputedStyle(element).position)).toBe("static");
   });
 });

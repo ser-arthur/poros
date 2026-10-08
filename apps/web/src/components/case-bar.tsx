@@ -198,49 +198,78 @@ function CaseName({ value, dispatch }: { value: Case; dispatch: Dispatch<CaseAct
   );
 }
 
-function StatusText({ status, runs, onShowErrors }: { status: Status; runs: number; onShowErrors: () => void }) {
-  const base = "mr-1.5 inline-flex w-full items-center gap-2 text-[12.5px] sm:w-auto";
+type CaseStripProps = {
+  shown: boolean;
+  status: Status;
+  runs: number;
+  canRun: boolean;
+  onRun: () => void;
+  onInputs: () => void;
+  onShowErrors: () => void;
+};
+
+export function CaseStrip({ shown, status, runs, canRun, onRun, onInputs, onShowErrors }: CaseStripProps) {
+  return (
+    <div className="case-strip" data-case-strip data-shown={shown ? "" : undefined} aria-hidden={!shown} inert={!shown}>
+      <span className="flex min-w-0 flex-1">
+        <StatusText status={status} runs={runs} onShowErrors={onShowErrors} live={false} />
+      </span>
+      <button type="button" className="ghost h-9 shrink-0 px-3.5" onClick={onInputs} aria-haspopup="dialog">
+        Inputs
+      </button>
+      <button type="button" className="cta h-9 shrink-0 px-4" onClick={onRun} disabled={!canRun}>
+        {status.kind === "running" ? <Spinner size={12} /> : <Play />}
+        Run
+      </button>
+    </div>
+  );
+}
+
+function StatusText({ status, runs, onShowErrors, live = true }: { status: Status; runs: number; onShowErrors: () => void; live?: boolean }) {
+  const base = live ? "mr-1.5 inline-flex w-full items-center gap-2 text-[12.5px] sm:w-auto" : "inline-flex min-w-0 items-center gap-2 text-[12.5px]";
+  const mark = (kind: Status["kind"], role: "status" | "alert" = "status") => (live ? { role, "data-status": kind } : {});
+  const label = (text: string) => (live ? text : <span className="truncate">{text}</span>);
   switch (status.kind) {
     case "current":
       return (
-        <span className={`${base} text-ink-3`} role="status" data-status="current">
+        <span className={`${base} text-ink-3`} {...mark("current")}>
           <Check style={{ color: "var(--good)" }} />
-          Up to date
+          {label("Up to date")}
         </span>
       );
     case "running":
       return (
-        <span className={`${base} text-ink-2`} role="status" data-status="running">
+        <span className={`${base} text-ink-2`} {...mark("running")}>
           <Spinner />
-          {Number.isFinite(runs) ? `Running ${formatCount(runs)} runs` : "Running"}
+          {label(Number.isFinite(runs) ? `Running ${formatCount(runs)} runs` : "Running")}
         </span>
       );
     case "pending":
       return (
-        <span className={`${base} text-ink-1`} role="status" data-status="pending">
+        <span className={`${base} text-ink-1`} {...mark("pending")}>
           <Edited />
-          Edited since the last run
+          {label("Edited since the last run")}
         </span>
       );
     case "waiting":
       return (
-        <span className={`${base} text-ink-2`} role="status" data-status="waiting">
+        <span className={`${base} text-ink-2`} {...mark("waiting")}>
           <Spinner />
-          Updating shortly
+          {label("Updating shortly")}
         </span>
       );
     case "invalid":
       return (
-        <button type="button" className="fix mr-1.5" data-status="invalid" onClick={onShowErrors}>
+        <button type="button" className={live ? "fix mr-1.5" : "fix min-w-0"} data-status={live ? "invalid" : undefined} onClick={onShowErrors}>
           <ErrorMark style={{ color: "var(--bad)" }} />
-          {status.count === 1 ? "1 entry to fix" : `${status.count} entries to fix`}
+          {label(status.count === 1 ? "1 entry to fix" : `${status.count} entries to fix`)}
         </button>
       );
     case "crashed":
       return (
-        <span className={`${base} text-ink-1`} role="alert" data-status="crashed">
+        <span className={`${base} text-ink-1`} {...mark("crashed", "alert")}>
           <ErrorMark style={{ color: "var(--bad)" }} />
-          The engine stopped: {status.message}
+          {label(`The engine stopped: ${status.message}`)}
         </span>
       );
   }

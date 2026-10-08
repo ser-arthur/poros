@@ -55,7 +55,7 @@ function Header({ theme, onTheme }: { theme: Theme; onTheme: () => void }) {
   const pinned = pathname === "/workspace";
   return (
     <header
-      className={`no-print flex flex-wrap items-center justify-between gap-x-5 border-b border-line-1 bg-ground px-4 py-2 sm:px-8 sm:py-3${pinned ? " lg:sticky lg:top-0 lg:z-40" : ""}`}
+      className={`no-print flex flex-wrap items-center justify-between gap-x-5 gap-y-2 border-b border-line-1 bg-ground px-4 py-2 sm:px-8 sm:py-3 md:gap-y-0${pinned ? " sticky top-0 z-40" : ""}`}
       data-site-header
     >
       <div className="flex items-center gap-3.5">

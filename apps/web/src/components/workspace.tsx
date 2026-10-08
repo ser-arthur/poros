@@ -9,7 +9,7 @@ import { addScenario, readScenarios, saveMessage, saveTone, writeCurrent, writeS
 import { provenanceLines } from "@/lib/labels";
 import { caseFromHash, hashFor, shareUrl } from "@/lib/share";
 import { useEngine } from "@/lib/use-engine";
-import { CaseBar, type Status } from "./case-bar";
+import { CaseBar, CaseStrip, type Status } from "./case-bar";
 import { Drawer } from "./drawer";
 import { ChevronRight } from "./icons";
 import { InputsPanel } from "./inputs-panel";
@@ -27,6 +27,7 @@ export function Workspace() {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [fallbackLink, setFallbackLink] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
+  const [strip, setStrip] = useState(false);
   const initial = useRef<Case>(DEMO_CASE);
   const root = useRef<HTMLDivElement>(null);
 
@@ -35,13 +36,20 @@ export function Workspace() {
     if (!bar) return;
     const pane = root.current?.querySelector<HTMLElement>("[data-pane=inputs]");
     const header = document.querySelector<HTMLElement>("[data-site-header]");
+    const stripElement = root.current?.querySelector<HTMLElement>("[data-case-strip]");
+    let headerHeight = 0;
     const measure = () => {
       const host = root.current;
       if (!host) return;
-      host.style.setProperty("--case-bar-h", `${Math.round(bar.getBoundingClientRect().height)}px`);
+      const barHeight = Math.round(bar.getBoundingClientRect().height);
+      host.style.setProperty("--case-bar-h", `${barHeight}px`);
       const pinned = header !== null && getComputedStyle(header).position === "sticky";
-      host.style.setProperty("--site-header-h", pinned ? `${Math.round(header.getBoundingClientRect().height)}px` : "0px");
+      headerHeight = pinned ? Math.round(header.getBoundingClientRect().height) : 0;
+      host.style.setProperty("--site-header-h", `${headerHeight}px`);
+      const below = getComputedStyle(bar).position === "sticky" ? barHeight : (stripElement?.offsetHeight ?? 0);
+      document.documentElement.style.scrollPaddingTop = `${headerHeight + below + 8}px`;
     };
+    const reveal = () => setStrip(bar.getBoundingClientRect().bottom <= headerHeight + 0.5);
     const edges = () => {
       if (!pane) return;
       pane.toggleAttribute("data-more-above", pane.scrollTop > 1);
@@ -66,6 +74,7 @@ export function Workspace() {
       measure();
       room();
       edges();
+      reveal();
     };
     let frame = 0;
     const schedule = () => {
@@ -74,6 +83,7 @@ export function Workspace() {
         frame = 0;
         room();
         edges();
+        reveal();
       });
     };
     update();
@@ -93,6 +103,7 @@ export function Workspace() {
       pane?.removeEventListener("scroll", edges);
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", update);
+      document.documentElement.style.removeProperty("scroll-padding-top");
     };
   }, []);
 
@@ -238,6 +249,15 @@ export function Workspace() {
         onEditSettings={editSettings}
         exporting={exporting}
         canExportRuns={engine.resultCase !== null}
+        onShowErrors={showErrors}
+      />
+      <CaseStrip
+        shown={strip}
+        status={status}
+        runs={value.simulation.runs}
+        canRun={validation.ok && ready}
+        onRun={engine.run}
+        onInputs={() => setDrawer(true)}
         onShowErrors={showErrors}
       />
       <div className="px-4 pt-4 sm:px-8 lg:hidden">

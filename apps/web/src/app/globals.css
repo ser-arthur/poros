@@ -979,6 +979,47 @@
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
   }
 
+  .case-strip {
+    position: fixed;
+    top: var(--site-header-h, 0px);
+    left: 0;
+    right: 0;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line-1);
+    background: var(--ground);
+    transform: translateY(-100%);
+    visibility: hidden;
+    transition:
+      transform 160ms ease,
+      visibility 0s linear 160ms;
+  }
+
+  .case-strip[data-shown] {
+    transform: none;
+    visibility: visible;
+    transition: transform 160ms ease;
+  }
+
+  .case-strip svg {
+    flex-shrink: 0;
+  }
+
+  @media (min-width: 640px) {
+    .case-strip {
+      padding-inline: 32px;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .case-strip {
+      display: none;
+    }
+  }
+
   .visually-hidden {
     position: absolute !important;
     width: 1px;
