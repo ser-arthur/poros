@@ -7,12 +7,13 @@ import "@fontsource/ibm-plex-mono/400.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./globals.css";
 import { SiteShell } from "@/components/site-shell";
+import { pageMetadata } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "Poros: probabilistic volumetrics",
-  description: "Stock-tank oil initially in place, simulated in your browser with Latin Hypercube sampling, correlated inputs and reproducible seeds.",
-  metadataBase: new URL("https://poros.sintim.studio"),
-};
+export const metadata: Metadata = pageMetadata(
+  "Poros: probabilistic volumetrics",
+  "Stock-tank oil initially in place, simulated in your browser with Latin Hypercube sampling, correlated inputs and reproducible seeds.",
+  { metadataBase: new URL("https://poros.sintim.studio") },
+);
 
 export const viewport: Viewport = {
   themeColor: "#000000",

@@ -133,6 +133,25 @@ test("Methods lists every section and the long form of every term", async ({ pag
   await expect(page).toHaveURL(/#statistics$/);
 });
 
+test("every page carries a link preview with the Poros card", async ({ page, request }) => {
+  for (const path of ["/", "/workspace", "/compare", "/benchmarks", "/methods", "/report"]) {
+    await page.goto(path);
+    const meta = (selector: string) => page.locator(`head meta[${selector}]`).getAttribute("content");
+    expect(await meta('property="og:title"'), path).toBe(await page.title());
+    expect(await meta('property="og:description"'), path).toBeTruthy();
+    expect(await meta('property="og:image"'), path).toBe("https://poros.sintim.studio/og-image.png");
+    expect(await meta('property="og:image:alt"'), path).toContain("put a number on the uncertainty");
+    expect(await meta('name="twitter:card"'), path).toBe("summary_large_image");
+    expect(await meta('name="twitter:image"'), path).toBe("https://poros.sintim.studio/og-image.png");
+  }
+  const image = await request.get("/og-image.png");
+  expect(image.status()).toBe(200);
+  expect(image.headers()["content-type"]).toBe("image/png");
+  const body = await image.body();
+  expect(body.length).toBeLessThan(300 * 1024);
+  expect([body.readUInt32BE(16), body.readUInt32BE(20)]).toEqual([2400, 1260]);
+});
+
 test("the header stays in view on every page, and links within a page land just below it", async ({ page }) => {
   const header = page.locator("[data-site-header]");
   const below = async (selector: string) => {
