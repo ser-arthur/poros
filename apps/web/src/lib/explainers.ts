@@ -43,7 +43,7 @@ export const TERMS: Readonly<Record<TermId, { concept: string; label: string; te
   exceedance: {
     concept: "Exceedance curve",
     label: "About the exceedance curve",
-    text: "Read across from any volume to see the chance of finding at least that much.",
+    text: "Read up from any volume to the curve to see the chance of finding at least that much.",
   },
   ratio: {
     concept: "P10/P90 ratio",
@@ -93,7 +93,7 @@ export const INPUT_NOTES = {
   area: "The map area of the reservoir that holds oil, inside the oil-water contact.",
   ntg: "The share of the gross interval that is reservoir rock able to hold and flow oil.",
   porosity: "The share of the rock's volume that is pore space.",
-  sw: "The share of the pore space filled with water rather than oil.",
+  sw: "The share of the pore space filled with water. Oil fills the rest.",
   boi: "How many volumes of reservoir oil shrink to one volume of stock-tank oil as gas leaves it on the way to surface.",
   density: "Stock-tank oil density, used only to turn volumes into tonnes.",
 } as const;

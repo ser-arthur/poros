@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { EG556N_CASE, runCase } from "@poros/engine";
+import { COURSE_CASE, runCase } from "@poros/engine";
 import { chartSvg, escapeXml, tableCsv } from "../src/lib/chart-export";
 import { provenanceLines } from "../src/lib/labels";
 
@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 const meta = {
-  caseName: "EG556N demo field",
+  caseName: "Course case",
   lines: ["Stock-tank volumes at 60 °F and 14.696 psia.", "200,000 runs, seed 3."],
   link: "https://poros.sintim.studio/#c1.x",
 };
@@ -23,7 +23,7 @@ describe("chart export", () => {
     const csv = tableCsv(document.querySelector("table")!, meta);
     expect(csv.split("\n")).toEqual([
       "# Share of runs, MMSTB",
-      "# EG556N demo field",
+      "# Course case",
       "# Stock-tank volumes at 60 °F and 14.696 psia.",
       "# 200,000 runs, seed 3.",
       "# Case link: https://poros.sintim.studio/#c1.x",
@@ -39,7 +39,7 @@ describe("chart export", () => {
     const { svg, width, height } = await chartSvg(document.querySelector("figure")!, "Exceedance <curve>", meta);
     expect(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg"')).toBe(true);
     expect(svg).toContain("<title>Exceedance &lt;curve&gt;</title>");
-    expect(svg).toContain(">EG556N demo field</text>");
+    expect(svg).toContain(">Course case</text>");
     expect(svg).toContain(">200,000 runs, seed 3.</text>");
     expect(svg).toContain(">P90 105.1</text>");
     expect(svg).toContain("100 &amp; up");
@@ -52,16 +52,16 @@ describe("chart export", () => {
   });
 
   it("states the conditions and run behind every export", () => {
-    const result = runCase({ ...EG556N_CASE, simulation: { runs: 2_000, seed: 3, sampling: "lhs" } });
+    const result = runCase({ ...COURSE_CASE, simulation: { runs: 2_000, seed: 3, sampling: "lhs" } });
     if (!result.ok) throw new Error("run failed");
     expect(provenanceLines(result)).toEqual([
       "Stock-tank volumes at 60 °F and 14.696 psia; results in million stock-tank barrels.",
       `2,000 runs, seed 3, Latin Hypercube, Poros engine ${result.engineVersion}.`,
     ]);
     const mass = runCase({
-      ...EG556N_CASE,
+      ...COURSE_CASE,
       units: { preset: "uk", output: "Mt" },
-      inputs: { ...EG556N_CASE.inputs, density: { unit: "kg/m3", dist: { type: "fixed", value: 850 } } },
+      inputs: { ...COURSE_CASE.inputs, density: { unit: "kg/m3", dist: { type: "fixed", value: 850 } } },
       simulation: { runs: 2_000, seed: 3, sampling: "lhs" },
     });
     if (!mass.ok) throw new Error("run failed");

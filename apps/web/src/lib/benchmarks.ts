@@ -51,8 +51,8 @@ export const TITLES: Readonly<Record<string, string>> = {
   "T1-LOGN": "Every input lognormal",
   "T1-UNIF": "Every input uniform",
   "T1-CORR": "Correlations come out as entered",
-  "T2-ORIG": "The original app's inputs, with limits applied",
-  "T2-EG556N": "The course case, checked in Python",
+  "T2-ORIG": "The first version's inputs, with limits applied",
+  "T2-COURSE": "The course case, checked in Python",
   "T2-VOLVE": "The Volve case, checked in Python",
   "T4-SIEMEK": "A gas-condensate field",
   "T4-THANDER": "A worked oil-in-place example",
@@ -69,7 +69,7 @@ export const SUMMARIES: Readonly<Record<string, string>> = {
   "T1-CORR":
     "Three pairs of inputs are asked to move together, such as porosity and water saturation in opposite directions at −0.5. The runs have to show each target to within 0.01.",
   "T2-ORIG": "The inputs of the app Poros was rebuilt from, run inside today's physical limits.",
-  "T2-EG556N": "The course case Poros began with, run by Poros and by the separate Python implementation.",
+  "T2-COURSE": "The course case Poros began with, run by Poros and by the separate Python implementation.",
   "T2-VOLVE":
     "The Volve case from the workspace, run by Poros and by a separate implementation written in Python. They share no code, so a mistake in either would show as a gap between them. They have to agree within 1%.",
   "T4-SIEMEK": "A published study of a gas-condensate field, with every input given in the paper.",
@@ -84,10 +84,10 @@ export const SOURCES: Readonly<Record<string, { label: string; href?: string }>>
   "T1-LOGN": { label: "Closed form: a product of independent lognormals is lognormal" },
   "T1-UNIF": { label: "Stanko compendium, NTNU", href: "https://www.researchgate.net/publication/340412472" },
   "T1-CORR": { label: "Targets from the course case Poros began with" },
-  "T2-ORIG": { label: "The original EG556N app, 5,000 runs" },
-  "T2-EG556N": { label: "A separate Python implementation, with NumPy and SciPy, in the repository" },
+  "T2-ORIG": { label: "The first version of the calculator, 5,000 runs" },
+  "T2-COURSE": { label: "A separate Python implementation, with NumPy and SciPy, in the repository" },
   "T2-VOLVE": { label: "A separate Python implementation, with NumPy and SciPy, in the repository" },
-  "T4-SIEMEK": { label: "Siemek and Nagy (2004), Acta Montanistica Slovaca", href: "https://actamont.fberg.tuke.sk/pdf/2004/n3/35siemek.pdf" },
+  "T4-SIEMEK": { label: "Siemek and Nagy (2004), Acta Montanistica Slovaca", href: "https://actamont.tuke.sk/pdf/2004/n3/35siemek.pdf" },
   "T4-THANDER": { label: "Thander, Sircar and Karmakar (2014), IJLTEMAS 3(4)", href: "https://www.ijltemas.in/DigitalLibrary/Vol.3Issue4/30-47.pdf" },
   "T4-KOSOVA": {
     label: "Kosova et al. (2015), Oltenia, Studii şi Comunicări, Ştiinţele Naturii 31(2)",
@@ -111,10 +111,10 @@ export const NOTES: Readonly<Record<string, string[]>> = {
   ],
   "T1-CORR": ["Iman-Conover reordering must reach every rank target within 0.01 at 100,000 runs."],
   "T2-ORIG": [
-    "The original app's normal inputs now run inside physical limits, so Boi stays at 1.00 or above and the truncation warning fires.",
-    "The ±3% band allows for the original's 5,000-run noise and for that change.",
+    "The first version's normal inputs now run inside physical limits, so Boi stays at 1.00 or above and the truncation warning fires.",
+    "The ±3% band allows for the first version's 5,000-run noise and for that change.",
   ],
-  "T2-EG556N": ["The EG556N course case against the separate Python implementation, which shares no code with the engine."],
+  "T2-COURSE": ["The course case against the separate Python implementation, which shares no code with the engine."],
   "T2-VOLVE": [
     "The Volve case the workspace opens on, against the same separate Python implementation. Its inputs and sources are on the Methods page.",
     "Both run 200,000 Latin Hypercube trials from the same inputs but draw their own random numbers, so they agree closely without matching digit for digit.",
@@ -230,7 +230,7 @@ export function expectedLabel(fixture: Fixture): string {
     case "reference":
       return "Python";
     case "original":
-      return "Original app";
+      return "First version";
     case "exact":
       return "Exact";
   }

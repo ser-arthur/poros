@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { EG556N_CASE, parseCase, runCase, type Case } from "@poros/engine";
+import { COURSE_CASE, parseCase, runCase, type Case } from "@poros/engine";
 import { caseFileName, caseJson, runsCsvParts, runsFileName, runsHeader, slug } from "../src/lib/export";
 import { caseFromHash, hashFor, shareUrl } from "../src/lib/share";
 
 describe("share links in the address", () => {
   it("round-trips the whole case through the hash", () => {
-    const c: Case = { ...EG556N_CASE, simulation: { runs: 50_000, seed: 7, sampling: "mc" } };
+    const c: Case = { ...COURSE_CASE, simulation: { runs: 50_000, seed: 7, sampling: "mc" } };
     const hash = hashFor(c);
     expect(hash.startsWith("#c1.")).toBe(true);
     const parsed = caseFromHash(hash);
@@ -23,19 +23,19 @@ describe("share links in the address", () => {
 
 describe("exports", () => {
   it("names files from the case and writes JSON that parses back", () => {
-    expect(slug("EG556N demo field")).toBe("eg556n-demo-field");
+    expect(slug("Course case")).toBe("course-case");
     expect(slug("Ñandú / Field #2")).toBe("nandu-field-2");
     expect(slug("***")).toBe("case");
-    expect(caseFileName(EG556N_CASE)).toBe("poros-eg556n-demo-field.json");
-    const parsed = parseCase(JSON.parse(caseJson(EG556N_CASE)));
-    expect(parsed).toEqual({ ok: true, case: EG556N_CASE });
+    expect(caseFileName(COURSE_CASE)).toBe("poros-course-case.json");
+    const parsed = parseCase(JSON.parse(caseJson(COURSE_CASE)));
+    expect(parsed).toEqual({ ok: true, case: COURSE_CASE });
   });
 
   it("writes one CSV row per run with every input and the result at full precision", () => {
-    const c: Case = { ...EG556N_CASE, simulation: { runs: 2_500, seed: 3, sampling: "lhs" } };
+    const c: Case = { ...COURSE_CASE, simulation: { runs: 2_500, seed: 3, sampling: "lhs" } };
     const result = runCase(c, { columns: true });
     if (!result.ok) throw new Error("run failed");
-    expect(runsFileName(result)).toBe("poros-eg556n-demo-field-seed3-runs.csv");
+    expect(runsFileName(result)).toBe("poros-course-case-seed3-runs.csv");
     expect(runsHeader(result).header).toBe(
       "Run,Area (km²),Gross thickness (m),Net-to-gross (fraction),Porosity (fraction),Water saturation (fraction),Boi (rm³/Sm³),STOIIP (MMSTB at 60 °F and 14.696 psia)",
     );

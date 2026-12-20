@@ -16,9 +16,9 @@ export const VOLVE_CASE: Case = {
   simulation: { runs: 200_000, seed: 3, sampling: "lhs" },
 };
 
-export const EG556N_CASE: Case = {
+export const COURSE_CASE: Case = {
   schema: 1,
-  meta: { name: "EG556N demo field", createdAt: "2026-10-06" },
+  meta: { name: "Course case", createdAt: "2026-10-06" },
   units: { preset: "uk" },
   inputs: {
     area: { unit: "km2", dist: { type: "lognormal", p90: 10.61, p50: 14.55, p10: 19.95 } },

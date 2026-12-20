@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EG556N_CASE, type Case } from "@poros/engine";
+import { COURSE_CASE, type Case } from "@poros/engine";
 import {
   SAVED_LIMIT,
   addScenario,
@@ -29,9 +29,9 @@ function memory(): Storage {
 }
 
 const variant = (seed: number, name = `Seed ${seed}`): Case => ({
-  ...EG556N_CASE,
-  meta: { ...EG556N_CASE.meta, name },
-  simulation: { ...EG556N_CASE.simulation, seed },
+  ...COURSE_CASE,
+  meta: { ...COURSE_CASE.meta, name },
+  simulation: { ...COURSE_CASE.simulation, seed },
 });
 
 describe("saved scenarios", () => {
@@ -69,9 +69,9 @@ describe("saved scenarios", () => {
       JSON.stringify([
         ...list,
         { id: "x", slot: 2, case: { schema: 1 } },
-        { id: "y", slot: 1, case: EG556N_CASE },
+        { id: "y", slot: 1, case: COURSE_CASE },
         "junk",
-        { id: "z", slot: 9, case: EG556N_CASE },
+        { id: "z", slot: 9, case: COURSE_CASE },
       ]),
     );
     expect(readScenarios(storage).map((s) => s.id)).toEqual([list[0].id]);
@@ -85,7 +85,7 @@ describe("saved scenarios", () => {
     expect(readCurrent(storage)).toBeNull();
     expect(writeCurrent(variant(7), storage)).toBe(true);
     expect(caseKey(readCurrent(storage)!)).toBe(caseKey(variant(7)));
-    expect(writeCurrent(EG556N_CASE, null)).toBe(false);
+    expect(writeCurrent(COURSE_CASE, null)).toBe(false);
   });
 
   it("reports a storage failure instead of throwing", () => {
@@ -115,14 +115,14 @@ describe("saved scenarios", () => {
 
 describe("save toasts", () => {
   it("say how the save went with a tone to match", () => {
-    const first = addScenario([], EG556N_CASE);
+    const first = addScenario([], COURSE_CASE);
     expect(saveTone(first)).toBe("good");
     if (first.kind !== "saved") throw new Error("expected a save");
-    expect(saveTone(addScenario(first.list, EG556N_CASE))).toBe("info");
+    expect(saveTone(addScenario(first.list, COURSE_CASE))).toBe("info");
     const full = [1, 2, 3].reduce<ReturnType<typeof readScenarios>>((list, seed) => {
-      const outcome = addScenario(list, { ...EG556N_CASE, simulation: { ...EG556N_CASE.simulation, seed } });
+      const outcome = addScenario(list, { ...COURSE_CASE, simulation: { ...COURSE_CASE.simulation, seed } });
       return outcome.kind === "saved" ? outcome.list : list;
     }, []);
-    expect(saveTone(addScenario(full, { ...EG556N_CASE, simulation: { ...EG556N_CASE.simulation, seed: 9 } }))).toBe("warning");
+    expect(saveTone(addScenario(full, { ...COURSE_CASE, simulation: { ...COURSE_CASE.simulation, seed: 9 } }))).toBe("warning");
   });
 });

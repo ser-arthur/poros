@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BARREL_IN_CUBIC_METRES, EG556N_CASE, FIXTURES, formatNumber, runCase, type Case, type RunResult } from "@poros/engine";
+import { BARREL_IN_CUBIC_METRES, COURSE_CASE, FIXTURES, formatNumber, runCase, type Case, type RunResult } from "@poros/engine";
 import {
   CODE_ONLY_FIXTURES,
   NOTES,
@@ -32,7 +32,7 @@ function run(c: Case): RunResult {
 }
 
 describe("comparing scenarios", () => {
-  const demo = run(small(EG556N_CASE));
+  const demo = run(small(COURSE_CASE));
 
   it("converts results into the current case's unit, or refuses another dimension", () => {
     const same = comparable(demo, "MMSTB")!;
@@ -46,16 +46,16 @@ describe("comparing scenarios", () => {
   });
 
   it("names what differs, judging inputs by their physical value", () => {
-    const independent = { ...EG556N_CASE, correlations: [] };
-    expect(caseDifferences(EG556N_CASE, independent)).toEqual(["correlations"]);
-    const us = caseReducer(EG556N_CASE, { type: "preset", preset: "us" });
-    expect(caseDifferences(EG556N_CASE, us)).toEqual(["unit preset"]);
-    const reordered = { ...EG556N_CASE, correlations: [...EG556N_CASE.correlations].reverse().map((p) => ({ a: p.b, b: p.a, spearman: p.spearman })) };
-    expect(caseDifferences(EG556N_CASE, reordered)).toEqual([]);
-    const changed = caseReducer(caseReducer(EG556N_CASE, { type: "field", key: "area", field: "p10", value: 25 }), { type: "sampling", value: "mc" });
-    expect(caseDifferences(EG556N_CASE, changed)).toEqual(["area", "sampling"]);
-    const dense = caseReducer(EG556N_CASE, { type: "add-density" });
-    expect(caseDifferences(EG556N_CASE, dense)).toEqual(["oil density"]);
+    const independent = { ...COURSE_CASE, correlations: [] };
+    expect(caseDifferences(COURSE_CASE, independent)).toEqual(["correlations"]);
+    const us = caseReducer(COURSE_CASE, { type: "preset", preset: "us" });
+    expect(caseDifferences(COURSE_CASE, us)).toEqual(["unit preset"]);
+    const reordered = { ...COURSE_CASE, correlations: [...COURSE_CASE.correlations].reverse().map((p) => ({ a: p.b, b: p.a, spearman: p.spearman })) };
+    expect(caseDifferences(COURSE_CASE, reordered)).toEqual([]);
+    const changed = caseReducer(caseReducer(COURSE_CASE, { type: "field", key: "area", field: "p10", value: 25 }), { type: "sampling", value: "mc" });
+    expect(caseDifferences(COURSE_CASE, changed)).toEqual(["area", "sampling"]);
+    const dense = caseReducer(COURSE_CASE, { type: "add-density" });
+    expect(caseDifferences(COURSE_CASE, dense)).toEqual(["oil density"]);
   });
 
   it("writes lists and shifts plainly", () => {
@@ -68,7 +68,7 @@ describe("comparing scenarios", () => {
   });
 
   it("sums up the spread and the P50 movement", () => {
-    const independent = run(small({ ...EG556N_CASE, meta: { ...EG556N_CASE.meta, name: "Independent" }, correlations: [] }));
+    const independent = run(small({ ...COURSE_CASE, meta: { ...COURSE_CASE.meta, name: "Independent" }, correlations: [] }));
     const a = comparable(demo, "MMSTB")!;
     const b = comparable(independent, "MMSTB")!;
     expect(summaryLine([{ name: "Demo", values: a }])).toBeNull();
@@ -134,7 +134,7 @@ describe("benchmark views", () => {
       "T1-UNIF",
       "T1-CORR",
     ]);
-    expect(CODE_ONLY_FIXTURES.map((fixture) => fixture.id)).toEqual(["T2-ORIG", "T2-EG556N"]);
+    expect(CODE_ONLY_FIXTURES.map((fixture) => fixture.id)).toEqual(["T2-ORIG", "T2-COURSE"]);
     expect(PAGE_FIXTURES.length + CODE_ONLY_FIXTURES.length).toBe(FIXTURES.length);
     for (const fixture of FIXTURES) {
       expect(TITLES[fixture.id], fixture.id).toBeTruthy();
@@ -186,14 +186,14 @@ describe("benchmark views", () => {
 describe("scenario names", () => {
   it("labels a saved scenario by when it was saved when another shares its name", () => {
     const named = labelDuplicates([
-      { name: "EG556N demo field", current: true },
-      { name: "EG556N demo field", current: false, savedAt: "2026-10-06T16:40:00.000Z" },
-      { name: "EG556N demo field", current: false, savedAt: "2026-10-06T16:40:00.000Z" },
+      { name: "Course case", current: true },
+      { name: "Course case", current: false, savedAt: "2026-10-06T16:40:00.000Z" },
+      { name: "Course case", current: false, savedAt: "2026-10-06T16:40:00.000Z" },
       { name: "Seed nine", current: false, savedAt: "2026-10-06T16:41:00.000Z" },
     ]).map((entry) => entry.name);
-    expect(named[0]).toBe("EG556N demo field");
-    expect(named[1]).toMatch(/^EG556N demo field \(saved \d{1,2} Oct, \d{2}:\d{2}\)$/);
-    expect(named[2]).toMatch(/^EG556N demo field \(saved \d{1,2} Oct, \d{2}:\d{2}, 2\)$/);
+    expect(named[0]).toBe("Course case");
+    expect(named[1]).toMatch(/^Course case \(saved \d{1,2} Oct, \d{2}:\d{2}\)$/);
+    expect(named[2]).toMatch(/^Course case \(saved \d{1,2} Oct, \d{2}:\d{2}, 2\)$/);
     expect(named[3]).toBe("Seed nine");
     expect(new Set(named).size).toBe(4);
   });

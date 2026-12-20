@@ -5,6 +5,7 @@ import { formatCount, formatNumber } from "@poros/engine";
 import { chartSvg, svgToPng, tableCsv, type ExportMeta } from "@/lib/chart-export";
 import type { TermId } from "@/lib/explainers";
 import { download, slug } from "@/lib/export";
+import { placeTooltip, type Box } from "@/lib/tooltip";
 import { TermText } from "../explainer";
 import { Download, Table } from "../icons";
 import { MenuButton } from "../menu";
@@ -133,13 +134,16 @@ export function ChartFigure({ title, term, subtitle, controls, table, children, 
 }
 
 export function Tooltip({ x, y, width, children }: { x: number; y: number; width: number; children: ReactNode }) {
-  const flip = x > width * 0.58;
+  const ref = useRef<HTMLDivElement>(null);
+  const [box, setBox] = useState<Box>({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const next = { width: element.offsetWidth, height: element.offsetHeight };
+    setBox((held) => (held.width === next.width && held.height === next.height ? held : next));
+  });
   return (
-    <div
-      className="tooltip"
-      aria-hidden="true"
-      style={{ left: flip ? x - 14 : x + 14, top: Math.max(0, y - 12), transform: flip ? "translateX(-100%)" : undefined }}
-    >
+    <div ref={ref} className="tooltip" aria-hidden="true" style={{ ...placeTooltip(x, y, width, box), maxWidth: width }}>
       {children}
     </div>
   );

@@ -113,8 +113,9 @@ export function Landing({ data }: { data: LandingData }) {
           Put a number on the uncertainty.
         </p>
         <p className="m-0 max-w-[540px] text-[15px] leading-[1.6] text-ink-2" style={{ textWrap: "pretty" }}>
-          Poros simulates stock-tank oil initially in place in your browser. It reports P90, P50 and P10 with the confidence interval of each, shows which input
-          drives the spread, and keeps every case in a link that reproduces it exactly.
+          Poros estimates how much oil a reservoir holds. You enter each uncertain input as a range, and it runs hundreds of thousands of simulations in your
+          browser to give a low, middle and high case: the P90, P50 and P10. It shows which input drives the spread, and keeps every case in a link that
+          reproduces it exactly.
         </p>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <Link href="/workspace" className="cta h-[40px] px-5 text-[14px]" data-landing-cta>

@@ -1,136 +1,177 @@
 # Poros
 
-Probabilistic volumetrics for oil in place. Poros runs a Monte Carlo or Latin Hypercube simulation of stock-tank oil initially in place (STOIIP) in the browser, reports P90, P50 and P10 with their confidence intervals, and proves itself against exact answers, an independent NumPy reference and published studies.
+Poros estimates how much oil a reservoir holds. It is open source and runs in the browser, at [poros.sintim.studio](https://poros.sintim.studio).
+
+Nobody can measure the oil in a reservoir directly. Engineers work it out by multiplying six quantities together, such as the area of the field, the thickness of the rock and the share of the rock that is pore space. What they know of each one comes from a few wells, a seismic map or a nearby field, so each is known only as a range. A single answer hides how uncertain the result is.
+
+Poros takes each quantity as a range. It draws a value from every range, multiplies the values, and repeats this hundreds of thousands of times. Together the results show how likely each volume is, and Poros reports them as a low, middle and high case, known in the industry as P90, P50 and P10. This is the industry's standard probabilistic method, called Monte Carlo simulation.
+
+![The Poros workspace on the Volve case, with the inputs on the left and the result and its curve on the right](docs/workspace.png)
+
+## The data
+
+Poros opens on a real field. Volve is an oil field in the Norwegian North Sea, operated by Statoil, now Equinor. It produced from 2008 to 2016, and in 2018 Equinor released its data to the public.
+
+The calculation needs a range for each of the six quantities:
+
+| Input | What it is | Range for Volve | Source |
+|---|---|---|---|
+| Area | The map area that holds oil | 4.5 to 6.0 km², middle value 5.2 | Measured on Equinor's map of the field |
+| Gross thickness | The full thickness of the reservoir | 18 to 36 m, most likely 27 | Statoil's 1993 report on the discovery well |
+| Net-to-gross | The share of that thickness that is reservoir rock | 0.90 to 0.96, most likely 0.93 | The operator's 2016 simulation model of the field |
+| Porosity | The share of the rock that is pore space | 0.20 to 0.25, most likely 0.22 | The same model |
+| Water saturation | The share of the pore space filled with water | 0.16 to 0.20, most likely 0.18 | The same model |
+| Formation volume factor | How many volumes of oil in the reservoir shrink to one volume at the surface, as gas leaves it | 1.38 to 1.50, most likely 1.45 | The same model |
+
+The area is entered as a P90, P50 and P10, so one value in ten falls below 4.5 km² and one in ten above 6.0. The other five are entered as a minimum, a most likely value and a maximum.
+
+Two of the inputs move together. In the simulation model, rock with more pore space holds less water, so Poros draws porosity and water saturation with that link, a rank correlation of −0.38 measured across the model's cells.
+
+Every value comes from its source. None was adjusted to bring the result closer to the official figure for the field. [docs/how-it-works.md](docs/how-it-works.md#1-the-data) has the reasoning for each range, with its sources.
+
+Any other field can be entered the same way, in metric or field units.
+
+## The two aims
+
+The first aim is an estimate that shows its own uncertainty: how wide the range is, which inputs make it wide, and whether enough runs were made for the numbers to hold still.
+
+The second aim is an estimate that anyone can check. Every formula and constant is written down, every result can be reproduced from a link, and the engine is tested against answers known from elsewhere.
+
+## Estimating the oil in place
+
+### The formula
+
+The volume is called STOIIP, for stock-tank oil initially in place: the oil the reservoir held before any was produced, measured as the volume it would fill at the surface.
 
 ```
-STOIIP = A · h · NTG · φ · (1 − Sw) / Boi
+STOIIP = area × gross thickness × net-to-gross × porosity × (1 − water saturation) / formation volume factor
 ```
 
-The workspace opens on Volve, the North Sea field Equinor released as open data. Its area is measured on Equinor's map of the field, its thickness comes from Statoil's 1993 discovery report, and its other inputs come from the operator's 2016 simulation model; the Methods page gives the source of each. The Norwegian Offshore Directorate's 18.70 million Sm³ of oil in place falls inside its P90 to P10.
+The first three give the volume of reservoir rock. Porosity gives the space inside it, water saturation takes away the part filled with water, and the formation volume factor turns oil in the reservoir into oil at the surface.
 
-Build steps 1 to 4 deliver the engine and the web app: the workspace that edits a case, runs it in a Web Worker and draws every result; the Compare, Benchmarks and Methods pages; chart and report exports; and the accessibility, units and reproducibility checks.
+### Why the low cases can't just be multiplied
 
-## Repository
+A quick way to a low case would be to multiply the low value of every input. For Volve that gives 10.6 million Sm³ (standard cubic metres, the volume at surface conditions). It would need all six inputs to come out low in the same field, which is unlikely: only 0.9% of Poros's runs fall below it. The same shortcut gives a high case of 24.6, and only 0.7% of runs exceed that. The shortcut makes the range look much wider than the inputs support, and simulation avoids it.
 
-| Path | Holds |
-| --- | --- |
-| `packages/engine` | The TypeScript engine: case schema, units, sampling, correlation, statistics, sensitivity, validation, the run entry point, its Web Worker wrapper and the benchmark fixtures |
-| `apps/web` | The Next.js app: the workspace with its nine charts, share links and exports, and the Compare, Benchmarks and Methods pages |
-| `reference` | An independent NumPy and SciPy implementation used only as a test tool |
-| `.github/workflows/ci.yml` | Engine type checks, tests with a 95% line coverage gate and timing tests; the reference check; web type checks, unit tests with a 90% gate, the production build and the browser tests |
+### From ranges to a result
 
-## Requirements
+1. **Describe each input.** Each range is given a shape that says which values are more likely. Seven are offered, such as lognormal, triangular and PERT.
+2. **Keep it physical.** A fraction stays between 0 and 1, and the formation volume factor stays at 1 or above. The shape is cut at the limit and the rest is sampled, so no run ever holds an impossible value.
+3. **Draw the samples.** The Volve case uses 200,000 runs. By default each range is divided into as many equally likely slices as there are runs, with one value drawn from each slice. This is Latin Hypercube sampling, and it settles in fewer runs than drawing every value at random, which is also offered.
+4. **Link the inputs that move together.** The drawn values are reordered until each linked pair reaches its correlation. The values themselves don't change.
+5. **Apply the formula** to every run.
+6. **Sort the results** and read the three cases from them.
 
-- Node.js 20.9 or later (22 recommended) and npm 10 or later
-- Python 3.11 or later with NumPy and SciPy, for the reference only
-- Playwright's Chromium for the browser tests: `npx playwright install chromium` once, or point `CHROMIUM_PATH` at an existing Chromium
+### The result for Volve
 
-## Commands
+| Case | Meaning | Volve, million Sm³ |
+|---|---|---|
+| P90, the low case | A 90% chance that the true volume is at least this large | 12.9 |
+| P50, the middle case | An even chance of more or less | 16.3 |
+| P10, the high case | A 10% chance that the true volume is at least this large | 20.4 |
 
-| Command | Does |
-| --- | --- |
-| `npm ci` | Installs exactly the versions in the lockfile |
-| `npm run dev` | Starts the workspace at http://localhost:3000 |
-| `npm run build` | Builds the workspace for production |
-| `npm run typecheck` | Type checks the engine, the web app and all their tests |
-| `npm test` | Runs every engine and web unit test |
-| `npm run coverage` | Runs the tests and fails below 95% line coverage for the engine or 90% for the web logic |
-| `npm run e2e` | Runs the browser tests in Chromium against the production build (run `npm run build` first) |
-| `ALL_BROWSERS=1 npm run e2e` | Adds the reproducibility checks in Firefox and WebKit (run `npx playwright install firefox webkit` once) |
-| `npm run timing` | Times the full engine on the EG556N case, alone and uninstrumented |
-| `npm run benchmarks` | Runs the eleven benchmark tests with a verdict per check |
-| `python reference/fixtures.py` | Runs every fixture through the NumPy reference and checks its recorded values and verdicts |
+Gross thickness and area make most of the range: 52.5% and 38.0% of the variance in the results. Measuring either one better would narrow the estimate more than measuring the other four.
 
-## Engine modules
+Each of the three values carries a 99.9% confidence interval, which shows how much it could move with a different set of random draws. Poros calls a run settled when all three intervals are within ±1%. The widest for Volve is ±0.24%.
 
-| Module | Owns | Proven by |
-| --- | --- | --- |
-| `units` | Exact constants, conversion to SI, presets, volume and mass units, display formatting | Round trips to 1e-12; 1 acre-ft = 7,758.367 bbl; the same case in field and SI units gives the same results |
-| `schema` | Parsing, version checks and share-link encoding | Every example case survives a link round trip unchanged; invalid cases are rejected with the field named |
-| `distributions` | Fitting from each entry mode; quantile, cdf, density, mean and sd; truncation at limits | Fitted P90 and P10 reproduce the entries to 1e-9; moments match closed forms; table quantiles match exact ones to 1e-6 relative |
-| `rng` | xoshiro128** seeded through splitmix32, one stream per input | The reference implementation's published output; pinned first draws |
-| `sampling` | Monte Carlo and Latin Hypercube uniforms | Exactly one sample in each of n equal-probability slices |
-| `correlation` | Matrix checks and Iman–Conover reordering | Invalid matrices named by pair; rank targets met within 0.01 at 100,000 runs; values unchanged as a set |
-| `model` | The STOIIP formula over typed arrays, times density for a mass unit | The hand calculation; an uncorrelated density leaves volumes bit-identical |
-| `statistics` | Percentiles, mean, sd, intervals, settling, exceedance, histogram, log-probability, convergence, ranks | Matches NumPy on fixed arrays to 1e-12 |
-| `sensitivity` | Swing tornado, rank correlations, variance contributions, spider series | (6/π)·asin(ρ/2) within 0.005 for an independent lognormal product |
-| `validate` | Eight blocking rules and five warnings | One test per rule, each asserting the exact message |
-| `run` | Runs a case and stamps the result with the engine version; on request returns every sampled input for export | Bit-identical repeats; worker messages carry the transferable buffers; exported columns rebuild STOIIP to 1e-12 |
-| `benchmark` | Eleven fixtures, tolerance bands and verdicts | All eleven fixtures return their expected verdicts |
+### Against the official figure
 
-## Web app
+The Norwegian Offshore Directorate lists 18.70 million Sm³ of oil originally in place in Volve. That falls between the P50 and the P10, and 22% of runs exceed it.
 
-Six pages share one header, footer and theme switch:
+The operator's own 2016 simulation model holds 21.97 million Sm³, above the P10, and 4% of runs exceed it. That model had been adjusted to match years of production. Most of its contacts between oil and water lie at 3,200 m, deeper than the 3,120 m of the development plan, which is the depth used here to measure the area.
 
-| Route | Page |
-| --- | --- |
-| `/` | The front page: what Poros does, the Volve result with the Directorate's figure marked on its curve, the evidence and the way into the workspace. Old case links to `/` move on to the workspace |
-| `/workspace` | The workspace: inputs in formula order on the left, results and four chart tabs on the right, and a drawer for the inputs below 1,024 px. On desktop the case bar stays in view and the inputs scroll on their own |
-| `/compare` | The current case and up to three saved ones, run in the worker, with overlaid exceedance curves and a side-by-side table that names what differs |
-| `/benchmarks` | Nine of the eleven tests rerun live in the browser under three questions: does Poros reproduce real estimates, does an independent check agree, and is the maths exact. Each shows its checks, the reason for any disagreement and, on request, a comparison chart. The two tests about the original app and the course case stay in the code only |
-| `/methods` | Every formula, constant, percentile definition and source, the inputs and sources of the Volve case, and the long form of each one-liner |
-| `/report` | A printable report of the case in the link: results, inputs, warnings and six charts, laid out for A4 |
+An estimate like this only spreads the uncertainty it is given. In 1993, with one well drilled, Statoil's high case for the field was 12.83 million Sm³, well below today's official figure. It assumed oil only down to 2,945 m, and later wells found it to about 3,120 m. No number of runs would have shown that, because the ranges didn't allow for it.
 
-In the workspace:
+## Checking the engine
 
-| Part | Behaviour |
-| --- | --- |
-| Engine worker | Every run happens in a Web Worker loaded from `@poros/engine/worker`, so the page never blocks. A newer edit replaces any queued run; results arrive as transferred typed arrays. |
-| Live runs | Up to 100,000 runs the case re-runs 300 ms after the last edit. Above that, Run updates it. The opening case runs on arrival at any size. Older results stay on screen, dimmed, until new ones arrive. |
-| Validation | The engine's validator runs on every edit. A blocking error marks the field, shows the exact message, disables Run and Share and labels the results as belonging to the last valid case. |
-| Units | Switching the preset or an input's unit converts the entered values exactly, so the physical result does not change. |
-| Distributions | Switching distribution seeds the new one from the current effective P90, P50 and P10, held inside physical limits. |
-| Share, save and export | Share copies a link holding the whole case in the address hash. Save keeps the case for Compare, in this browser. Export saves the case file or every run as CSV, with every input and the result at full precision and the standard conditions in the header. |
-| Learning layer | All thirteen one-liners from the decision log appear beside their terms. |
-| Themes | Dark by default; light for print and on request, remembered per browser. |
+The result above is only as good as the engine that calculated it. Eleven tests check it, with 31 checks between them, in four groups. Each covers a gap in the one before.
 
-Charts are SVG drawn from the result arrays with d3 scales, except the input-against-STOIIP scatter, which is drawn on canvas from the 5,000-run display sample. Every chart has hover read-outs and a data table, and exports as a self-contained SVG with IBM Plex embedded, a PNG at twice screen resolution, or its data as CSV with the case, the standard conditions and the case link as comment lines.
+**1. Exact answers.** Some cases can be solved by hand or with a formula. With every input fixed, the answer is plain multiplication. With every input lognormal, a formula gives the exact P90, P50 and P10. Poros matches all ten of these checks.
 
-## Quality checks
+**2. A separate implementation.** Exact answers only exist for simple cases, and the Volve case isn't one of them. So the same method was written a second time in Python, with NumPy and SciPy, sharing no code with the engine. On the Volve case the two agree to within 0.21% on the P90, P50 and P10. They agree as closely on a second case, from the university course Poros began with.
 
-| Check | How |
-| --- | --- |
-| Accessibility | An axe audit against WCAG 2.1 A and AA on every page and result tab, in both themes and in the phone drawer, must find zero violations. Axe cannot judge contrast for text inside SVG charts; those colours are fixed tokens checked by hand: 5.9:1 for secondary text on black and 5.4:1 on paper. |
-| Units | In all five presets, the scan counts 7 numbers in the results, 18 entry fields and 12 tornado input values, and checks the unit beside every one, the unit chip, the axis title and the stated standard conditions. |
-| Reproducibility | The Volve case must reproduce the engine's recorded results bit for bit in Node and to 1e-9 in the browser, and a share link must reproduce identical results in a fresh browser context. CI runs these in Chromium, Firefox and WebKit. |
+**3. Published studies.** The two implementations could still share a misunderstanding of the method. So four published estimates are rerun from the inputs their authors give: Statoil's 1993 estimate for Volve, an oil field in Albania, a gas-condensate field and a worked example. Eight of the twelve checks pass. The other four disagree with the published figure, and the disagreement is kept and explained.
 
-## Measured performance
+**4. The earlier calculator.** Poros was rebuilt from a simpler calculator. Its inputs are run again to show that the results moved only as far as the new physical limits and its smaller number of runs explain. All three checks pass.
 
-The EG556N case on Node 22, measured with `npm run timing`:
+| Test | What it checks | Result |
+|---|---|---|
+| T1-FIXED | Every input fixed, against multiplication by hand | 2 of 2 pass |
+| T1-LOGN | Every input lognormal, against the exact formula | 4 of 4 pass |
+| T1-UNIF | Every input uniform, against the exact mean | 1 of 1 passes |
+| T1-CORR | Three linked pairs, against the correlations asked for | 3 of 3 pass |
+| T2-VOLVE | The Volve case, against the Python implementation | 3 of 3 pass |
+| T2-COURSE | The course case, against the Python implementation | 3 of 3 pass |
+| T4-STATOIL93 | Statoil's 1993 estimate for Volve | 2 of 3 pass |
+| T4-KOSOVA | The Kuçova oil field, Albania (2015) | 3 of 3 pass |
+| T4-SIEMEK | A gas-condensate field (2004) | 2 of 3 pass |
+| T4-THANDER | A worked oil-in-place example (2014) | 1 of 3 passes |
+| T2-ORIG | The earlier calculator's inputs | 3 of 3 pass |
 
-| Runs | First run in a fresh process | Later runs |
-| --- | --- | --- |
-| 100,000 | about 0.65 s | about 0.2 s |
-| 1,000,000 | | about 1.5 s |
+A check is recorded as disagreeing with its publication only when Poros and the Python implementation agree with each other, both fall outside the margin allowed for the published figure, and the reason is written down with the test. One paper, for example, reports a minimum below zero, which its own inputs can't produce. [docs/benchmarks.md](docs/benchmarks.md) has every check, with its figures and sources.
 
-The first run includes compiling the code and building one quantile table per beta input; tables are cached per shape, so edits to other inputs reuse them.
+Nine of the eleven tests rerun in the browser each time the [Benchmarks page](https://poros.sintim.studio/benchmarks) opens.
 
-## Benchmarks
+### The same answer every time
 
-| Fixture | Checks | Verdict |
-| --- | --- | --- |
-| T1-FIXED | Every input fixed at the original means: 208.368 MMSTB | PASS |
-| T1-LOGN | Lognormal product with exact P90, P50, P10 and mean | PASS |
-| T1-UNIF | Stanko's all-uniform example, exact mean 311.935 MMSTB | PASS |
-| T1-CORR | EG556N case rank correlations within 0.01 | PASS |
-| T2-ORIG | Original app inputs, limits applied, within 3% | PASS |
-| T2-EG556N | EG556N case against the NumPy reference, within 1% | PASS |
-| T2-VOLVE | Volve case against the NumPy reference, within 1% | PASS |
-| T4-SIEMEK | Siemek and Nagy (2004), condensate, triangular FVF | PASS on P90 and P50; P10 disagrees with publication |
-| T4-THANDER | Thander, Sircar and Karmakar (2014) | PASS on the mean; P90 and P10 disagree with publication |
-| T4-KOSOVA | Kosova et al. (2015), oil in place in tonnes | PASS within 5%; the density warning fires as expected |
-| T4-STATOIL93 | Statoil (1993), Theta Vest (now Volve) discovery report, table 10.1 | PASS on the mean (1%) and P90 (3%); P10 disagrees with publication, because the report does not define its distribution type |
+A case link holds every input and the seed that fixes the random draws. Opened in the same kind of browser, it gives the same numbers to the last digit. In Chromium, Firefox and WebKit, the engines behind the main browsers, the Volve results match the recorded ones to within one part in a billion, and a test checks this on every change.
 
-T2-ORIG and T2-EG556N run in the code only. The Benchmarks page shows the other nine.
+### What the tests don't show
 
-A value is marked as disagreeing with its publication only when the engine and the NumPy reference agree with each other, both fall outside the published band, and the evidence is recorded with the fixture.
+- The tests show that the method is calculated correctly. They can't show that a set of input ranges is right for a field.
+- Poros treats a reservoir as one body with one range for each input. A field made of separate blocks with different rock needs a case for each block.
+- It estimates the oil in place. How much of it can be produced is a separate question.
 
-## Methods in brief
+## The pages
 
-- Percentile entry fits two-parameter distributions from P90 and P10; an entered P50 is a consistency check.
-- Values are drawn inside physical limits by mapping each uniform to F(a) + u · (F(b) − F(a)) before the quantile. Nothing is clamped.
-- Beta and PERT quantiles use an 8,193-point table in normal-score space, interpolated on a log scale, with exact computation beyond ±6.
-- The normal quantile is Wichura's AS241, the algorithm R uses, accurate to about 1e-16 across the whole range.
-- Correlations are Spearman rank targets, met by Iman–Conover reordering on its own random stream.
-- Percentiles use Hyndman–Fan type 7; each carries a 99.9% order-statistic interval, and a run is settled when every interval is within ±1%.
-- Every number on screen passes through one formatter: one decimal place from 10 upwards, three significant figures below 10, whole numbers from a million, and percentages to one decimal place.
+| Page | What it is for |
+|---|---|
+| [Workspace](https://poros.sintim.studio/workspace) | Edit a case and see its result, with charts for the distribution, the sensitivity, the inputs and the convergence |
+| [Compare](https://poros.sintim.studio/compare) | Set the current case beside up to three saved ones |
+| [Benchmarks](https://poros.sintim.studio/benchmarks) | Rerun the tests and read what each one shows |
+| [Methods](https://poros.sintim.studio/methods) | Every formula, constant and source |
+| [Report](https://poros.sintim.studio/report) | The open case as a printable A4 report |
+
+Everything is calculated on the reader's own device, and no case is sent to a server.
+
+## Run it
+
+Poros needs Node.js 22.
+
+```
+npm ci
+npm run dev
+npm test
+```
+
+`npm run dev` opens the app at http://localhost:3000, and `npm test` runs the unit tests.
+
+| Command | What it does |
+|---|---|
+| `npm run benchmarks` | Runs the eleven benchmark tests and prints each result |
+| `npm run typecheck` | Checks the types in the engine, the app and their tests |
+| `npm run coverage` | Runs the unit tests, and fails if they cover less than 95% of the engine's lines or 90% of the app's logic |
+| `npm run timing` | Times the engine: 100,000 runs must finish within half a second, and a million within five |
+| `npm run build` | Builds the app for production |
+| `npm run e2e` | Runs the browser tests against that build. It needs `npx playwright install chromium` once |
+
+The Python implementation needs Python 3.11 or later:
+
+```
+python -m venv .venv
+source .venv/bin/activate
+pip install -r reference/requirements.txt
+python reference/fixtures.py
+```
+
+It runs all eleven tests again in Python and checks the values recorded with them.
+
+The engine is a TypeScript package in `packages/engine`, the app is in `apps/web`, built with Next.js, and the Python implementation is in `reference`. [docs/how-it-works.md](docs/how-it-works.md#10-the-code) says what each part does. Each push to `main` runs every check above.
+
+## Data and licence
+
+The Volve ranges are based on data made available by Equinor and the Volve licence partners under the [Equinor Open Data Licence](https://www.equinor.com/content/dam/statoil/documents/what-we-do/Equinor-HRS-Terms-and-conditions-for-licence-to-data-Volve.pdf). None of Equinor's files are in this repository. The published studies are cited with their tests, and only their input and result figures are used.
+
+The code is under the Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+Two other projects use the Volve data: [volve-well-surveillance](https://github.com/ser-arthur/volve-well-surveillance), which finds faulty sensor readings in the wells' daily record, and [volve-field-data-analysis](https://github.com/ser-arthur/volve-field-data-analysis), a production dashboard.

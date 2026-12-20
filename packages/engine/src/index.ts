@@ -12,6 +12,6 @@ export * from "./validate";
 export * from "./schema";
 export * from "./run";
 export * from "./benchmark";
-export { DEMO_CASE, EG556N_CASE, VOLVE_CASE } from "./cases";
+export { DEMO_CASE, COURSE_CASE, VOLVE_CASE } from "./cases";
 export { ENGINE_VERSION } from "./version";
 export { argsort } from "./order";

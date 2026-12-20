@@ -172,8 +172,10 @@ export function Methods() {
           <P>
             Area is measured on Equinor&apos;s map of the field, and thickness comes from Statoil&apos;s 1993 report on the discovery well. The other four
             inputs come from the operator&apos;s own simulation model, read from the printed output of its last run in September 2016. Each of those ranges runs
-            from the lowest to the highest region average in the model, widened where a published value falls outside it, and the most likely value is the field
-            average. Every value comes from its source; none was adjusted to bring the result closer to the Directorate&apos;s figure.
+            from the lowest to the highest value across the model&apos;s regions, to two decimal places, and the most likely value is the field average.
+            Net-to-gross is widened to take in a published figure of 0.9. Water saturation isn&apos;t widened to the 0.11 measured in the discovery well,
+            because that well sits high on the structure, where the rock holds least water. Every value comes from its source; none was adjusted to bring the
+            result closer to the Directorate&apos;s figure.
           </P>
           <Table head={["Input", "Entered", "Basis"]} rows={volveRows().map((row) => [row.input, row.entered, row.basis])} />
           <P>

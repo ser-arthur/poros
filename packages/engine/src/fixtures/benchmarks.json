@@ -2,7 +2,7 @@
   {
     "id": "T1-FIXED",
     "tier": 1,
-    "title": "Every input fixed at the original means",
+    "title": "Every input fixed at the first version's means",
     "source": "Hand calculation",
     "case": {
       "schema": 1,
@@ -286,8 +286,8 @@
   {
     "id": "T1-CORR",
     "tier": 1,
-    "title": "Demo case rank correlations",
-    "source": "Targets entered in the demo case",
+    "title": "Course case rank correlations",
+    "source": "Targets entered in the course case",
     "case": {
       "schema": 1,
       "meta": {
@@ -415,8 +415,8 @@
   {
     "id": "T2-ORIG",
     "tier": 2,
-    "title": "Original app inputs, limits applied",
-    "source": "The original EG556N app, 5,000 runs; Boi now held at 1.0 or above",
+    "title": "First version's inputs, limits applied",
+    "source": "The first version of the calculator, 5,000 runs; Boi now held at 1.0 or above",
     "case": {
       "schema": 1,
       "meta": {
@@ -523,14 +523,14 @@
     ]
   },
   {
-    "id": "T2-EG556N",
+    "id": "T2-COURSE",
     "tier": 2,
-    "title": "EG556N case against the NumPy reference",
+    "title": "Course case against the NumPy reference",
     "source": "Independent NumPy and SciPy reference in this repository",
     "case": {
       "schema": 1,
       "meta": {
-        "name": "T2-EG556N",
+        "name": "T2-COURSE",
         "createdAt": "2026-10-06"
       },
       "units": {

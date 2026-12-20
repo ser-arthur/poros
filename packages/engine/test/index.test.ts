@@ -13,7 +13,7 @@ describe("public interface", () => {
       "FIXTURES",
       "DEMO_CASE",
       "VOLVE_CASE",
-      "EG556N_CASE",
+      "COURSE_CASE",
       "ENGINE_VERSION",
       "PRESETS",
       "UNITS",

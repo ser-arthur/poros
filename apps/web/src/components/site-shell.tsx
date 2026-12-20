@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { ENGINE_VERSION } from "@poros/engine";
+import { REPOSITORY } from "@/lib/site";
 import { Moon, Sun, Wordmark } from "./icons";
 
 export type Theme = "dark" | "light";
@@ -111,6 +112,7 @@ function Footer() {
       <span className="flex flex-wrap gap-4">
         <Link href="/methods">Methods</Link>
         <Link href="/benchmarks">Benchmarks</Link>
+        <a href={REPOSITORY}>Source code</a>
         <span className="num">Engine {ENGINE_VERSION}</span>
         <a href="https://sintim.studio">sintim.studio</a>
       </span>

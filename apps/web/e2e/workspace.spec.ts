@@ -312,6 +312,41 @@ test.describe("at phone width", () => {
     await expect(settings).toBeHidden();
   });
 
+  test("every chart's read-out box stays on the screen", async ({ page }) => {
+    await page.goto("/workspace");
+    await settled(page);
+    const charts: Record<string, string[]> = {
+      Distribution: ["exceedance", "histogram", "log-probability"],
+      Sensitivity: ["contribution", "spider"],
+      Inputs: ["scatter"],
+      Convergence: ["convergence"],
+    };
+    let read = 0;
+    for (const [tab, ids] of Object.entries(charts)) {
+      await page.getByRole("tab", { name: tab }).click();
+      for (const id of ids) {
+        const plot = page.locator(`figure[data-chart=${id}] .figure-body`).locator("svg, canvas").first();
+        await plot.scrollIntoViewIfNeeded();
+        const area = (await plot.boundingBox())!;
+        let seen = 0;
+        for (const across of [0.2, 0.35, 0.5, 0.6, 0.7, 0.85]) {
+          for (const down of [0.35, 0.6]) {
+            await page.mouse.move(area.x + area.width * across, area.y + area.height * down);
+            const tooltip = page.locator(`figure[data-chart=${id}] .tooltip`);
+            if ((await tooltip.count()) === 0) continue;
+            const box = (await tooltip.boundingBox())!;
+            expect(box.x, `${id}, ${across} across`).toBeGreaterThanOrEqual(0);
+            expect(box.x + box.width, `${id}, ${across} across`).toBeLessThanOrEqual(375);
+            seen++;
+          }
+        }
+        expect(seen, `${id} read-outs`).toBeGreaterThan(0);
+        read++;
+      }
+    }
+    expect(read).toBe(7);
+  });
+
   test("the header stays in view and a slim strip takes over from the case bar", async ({ page }) => {
     await page.goto("/workspace");
     await settled(page);

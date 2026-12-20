@@ -38,8 +38,7 @@ export const VOLVE_SOURCES: Readonly<Record<VolveSourceId, { label: string; href
       "Equinor (2018), Volve field formation map, in the Volve data set, measured from the copy in the University of Aberdeen's Volve field development project brief (2023).",
   },
   plan: {
-    label: "Statoil (2004), Volve plan for development and operation (PUD)",
-    href: "https://cdn.equinor.com/files/h61q9gi9/global/58132bf33b3abe0defba0f675a682003043f0686.pdf",
+    label: "Statoil (2004), Plan for utbygging og drift av Volve (plan for development and operation), part 2, impact assessment",
   },
   sanchez: {
     label: "Sánchez González, J. A. (2022), static characterisation of the Volve field, thesis, UNAM",

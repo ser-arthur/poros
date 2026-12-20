@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { FIXTURES } from "../src/benchmark";
-import { EG556N_CASE, VOLVE_CASE } from "../src/cases";
+import { COURSE_CASE, VOLVE_CASE } from "../src/cases";
 import { LINK_PREFIX, decodeShareLink, encodeShareLink, fromBase64Url, parseCase, toBase64Url } from "../src/schema";
 import { stream } from "../src/rng";
 import type { Case } from "../src/types";
 
-const examples: [string, Case][] = [["Volve", VOLVE_CASE], ["EG556N", EG556N_CASE], ...FIXTURES.map((fixture): [string, Case] => [fixture.id, fixture.case])];
+const examples: [string, Case][] = [["Volve", VOLVE_CASE], ["Course", COURSE_CASE], ...FIXTURES.map((fixture): [string, Case] => [fixture.id, fixture.case])];
 
 describe("share links", () => {
   it("covers both shipped cases and all eleven fixture cases", () => {
@@ -23,12 +23,12 @@ describe("share links", () => {
 
   it("keeps the shipped cases' links short enough to share", () => {
     expect(encodeShareLink(VOLVE_CASE).length).toBeLessThan(600);
-    expect(encodeShareLink(EG556N_CASE).length).toBeLessThan(600);
+    expect(encodeShareLink(COURSE_CASE).length).toBeLessThan(600);
   });
 
   it("rejects a link that is not a Poros case", () => {
     const message = "This link does not hold a Poros case. Check that it was copied in full.";
-    for (const fragment of ["#", "#x1.abc", "#c1.@@@", "#c1.AAAA", encodeShareLink(EG556N_CASE).slice(0, 40)]) {
+    for (const fragment of ["#", "#x1.abc", "#c1.@@@", "#c1.AAAA", encodeShareLink(COURSE_CASE).slice(0, 40)]) {
       expect(decodeShareLink(fragment)).toEqual({ ok: false, error: { path: "", message } });
     }
   });
@@ -44,7 +44,7 @@ describe("share links", () => {
 
 describe("parsing", () => {
   const broken = (edit: (raw: Record<string, any>) => void) => {
-    const raw = structuredClone(EG556N_CASE) as unknown as Record<string, any>;
+    const raw = structuredClone(COURSE_CASE) as unknown as Record<string, any>;
     edit(raw);
     return parseCase(raw);
   };

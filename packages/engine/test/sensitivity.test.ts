@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { EG556N_CASE } from "../src/cases";
+import { COURSE_CASE } from "../src/cases";
 import { LogNormal } from "../src/distributions";
 import { runCase, type RunResult } from "../src/run";
 import { SPIDER_STEPS, contributions, deterministic, evaluate, spider, tornado, varyingKeys } from "../src/sensitivity";
@@ -15,7 +15,7 @@ function run(c: Case): RunResult {
 describe("rank correlation", () => {
   it("matches (6/π)·asin(ρ/2) within 0.005 for an independent lognormal product", () => {
     const c: Case = {
-      ...structuredClone(EG556N_CASE),
+      ...structuredClone(COURSE_CASE),
       correlations: [],
       inputs: {
         area: { unit: "km2", dist: { type: "lognormal", mean: 15, sd: 3.75 } },
@@ -43,9 +43,9 @@ describe("rank correlation", () => {
   });
 });
 
-describe("the EG556N case", () => {
-  const result = run(EG556N_CASE);
-  const prepared = validateCase(EG556N_CASE).prepared!;
+describe("the course case", () => {
+  const result = run(COURSE_CASE);
+  const prepared = validateCase(COURSE_CASE).prepared!;
 
   it("gives 202.5 MMSTB with every input at its P50", () => {
     expect(deterministic(prepared)).toBeCloseTo(202.5054797093152, 9);
@@ -97,7 +97,7 @@ describe("the EG556N case", () => {
   });
 
   it("leaves fixed inputs out of the sensitivity charts", () => {
-    const c = structuredClone(EG556N_CASE);
+    const c = structuredClone(COURSE_CASE);
     c.inputs.boi.dist = { type: "fixed", value: 1.1 };
     const fixed = validateCase(c).prepared!;
     expect(varyingKeys(fixed)).toEqual(["area", "grossThickness", "ntg", "porosity", "sw"]);
@@ -106,7 +106,7 @@ describe("the EG556N case", () => {
 });
 
 describe("with an oil density", () => {
-  const c = structuredClone(EG556N_CASE);
+  const c = structuredClone(COURSE_CASE);
   c.inputs.density = { unit: "t/m3", dist: { type: "triangular", min: 0.8, mode: 0.85, max: 0.9 } };
   c.units.output = "Mt";
   const prepared = validateCase(c).prepared!;

@@ -29,6 +29,7 @@ import {
 } from "@/lib/benchmarks";
 import { countWord } from "@/lib/number";
 import { workerRunner } from "@/lib/runner";
+import { BENCHMARKS_DOCUMENT } from "@/lib/site";
 import { ChartFigure, ExportContext, Tooltip, tick } from "./charts/frame";
 import { Check, ChevronDown, Cross, Spinner } from "./icons";
 
@@ -142,8 +143,12 @@ export function Benchmarks() {
         ))}
 
         <p className="m-0 max-w-[720px] border-t border-line-1 pt-5 text-[13px] text-ink-3" style={{ textWrap: "pretty" }} data-code-only>
-          The code runs {word(CODE_ONLY_FIXTURES.length)} more tests on every change, left off this page because they concern earlier versions: the inputs of
-          the original app Poros was rebuilt from, and the course case it began with. The project&apos;s README lists all {word(FIXTURES.length)}.
+          The code runs {word(CODE_ONLY_FIXTURES.length)} more tests on every change, left off this page because they concern Poros&apos;s own past: the
+          inputs of the calculator it was rebuilt from, and the course case it began with.{" "}
+          <a href={BENCHMARKS_DOCUMENT} className="underline decoration-line-5 underline-offset-4">
+            The list of all {word(FIXTURES.length)}
+          </a>{" "}
+          is with the code.
         </p>
       </div>
     </main>

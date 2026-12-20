@@ -12,7 +12,7 @@ describe("benchmark fixtures", () => {
       "T1-UNIF",
       "T1-CORR",
       "T2-ORIG",
-      "T2-EG556N",
+      "T2-COURSE",
       "T2-VOLVE",
       "T4-SIEMEK",
       "T4-THANDER",

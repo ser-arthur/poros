@@ -123,6 +123,8 @@ test("the Benchmarks page reruns nine tests under three questions and explains e
   await expect(detail.locator("[data-chart=benchmark-comparison] svg[role=img]")).toBeVisible();
   await expect(kosova.getByRole("button", { name: "Hide the details" })).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("[data-code-only]")).toContainText("two more tests");
+  await expect(page.locator("[data-code-only] a")).toHaveAttribute("href", "https://github.com/ser-arthur/poros/blob/main/docs/benchmarks.md");
+  await expect(page.locator("footer").getByRole("link", { name: "Source code" })).toHaveAttribute("href", "https://github.com/ser-arthur/poros");
 });
 
 test("Methods lists every section and the long form of every term", async ({ page }) => {

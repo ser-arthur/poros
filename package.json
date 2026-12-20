@@ -2,6 +2,7 @@
   "name": "poros",
   "private": true,
   "description": "Probabilistic volumetrics: stock-tank oil initially in place, simulated in the browser.",
+  "license": "Apache-2.0",
   "workspaces": [
     "packages/*",
     "apps/*"

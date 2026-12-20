@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import packageJson from "../package.json";
-import recorded from "./fixtures/eg556n-summary.json";
+import recorded from "./fixtures/course-summary.json";
 import volve from "./fixtures/volve-summary.json";
 import { FIXTURES } from "../src/benchmark";
-import { DEMO_CASE, EG556N_CASE, VOLVE_CASE } from "../src/cases";
+import { DEMO_CASE, COURSE_CASE, VOLVE_CASE } from "../src/cases";
 import { DISPLAY_SAMPLE, notSettledWarning, runCase, transferables, type RunResult } from "../src/run";
 import { convert } from "../src/units";
 import { ENGINE_VERSION } from "../src/version";
@@ -26,7 +26,7 @@ function convertDist(dist: Distribution, from: InputUnit, to: InputUnit): Distri
 }
 
 describe("running a case", () => {
-  const result = run(EG556N_CASE);
+  const result = run(COURSE_CASE);
 
   it("stamps the result with the engine version from package.json", () => {
     expect(ENGINE_VERSION).toBe(packageJson.version);
@@ -36,12 +36,12 @@ describe("running a case", () => {
   it("reports in the preset's unit and states its standard conditions", () => {
     expect(result.unit).toBe("MMSTB");
     expect(result.standardConditions).toBe("60 °F and 14.696 psia");
-    expect(result.name).toBe("EG556N demo field");
+    expect(result.name).toBe("Course case");
     expect(result.runs).toBe(200_000);
     expect(result.values).toHaveLength(200_000);
   });
 
-  it("reproduces the recorded EG556N results bit for bit", () => {
+  it("reproduces the recorded course case results bit for bit", () => {
     expect(recorded.engineVersion).toBe(ENGINE_VERSION);
     expect(result.summary.p90).toBe(recorded.p90);
     expect(result.summary.p50).toBe(recorded.p50);
@@ -51,7 +51,7 @@ describe("running a case", () => {
     expect(result.sensitivity.deterministic).toBe(recorded.deterministic);
   });
 
-  it("agrees with the NumPy reference for the EG556N case within 1%", () => {
+  it("agrees with the NumPy reference for the course case within 1%", () => {
     expect(relative(result.summary.p90, 105.02753318852263)).toBeLessThan(0.01);
     expect(relative(result.summary.p50, 196.94868494499752)).toBeLessThan(0.01);
     expect(relative(result.summary.p10, 347.5023668916973)).toBeLessThan(0.01);
@@ -137,7 +137,7 @@ describe("the opening case, Volve", () => {
 });
 
 describe("reproducibility", () => {
-  const small: Case = { ...structuredClone(EG556N_CASE), simulation: { runs: 20_000, seed: 11, sampling: "lhs" } };
+  const small: Case = { ...structuredClone(COURSE_CASE), simulation: { runs: 20_000, seed: 11, sampling: "lhs" } };
 
   it("gives bit-identical results for the same case and engine version", () => {
     expect(run(small).values).toEqual(run(small).values);
@@ -149,7 +149,7 @@ describe("reproducibility", () => {
   });
 
   it.each(["lhs", "mc"] as const)("leaves every volume result bit-identical when an uncorrelated density is added (%s)", (sampling) => {
-    const base: Case = { ...structuredClone(EG556N_CASE), simulation: { runs: 20_000, seed: 3, sampling } };
+    const base: Case = { ...structuredClone(COURSE_CASE), simulation: { runs: 20_000, seed: 3, sampling } };
     const withDensity: Case = structuredClone(base);
     withDensity.inputs.density = { unit: "t/m3", dist: { type: "triangular", min: 0.8, mode: 0.85, max: 0.9 } };
     const a = run(base).values;
@@ -161,7 +161,7 @@ describe("reproducibility", () => {
   });
 
   it("gives identical results for the same case in field and SI units", () => {
-    const si: Case = { ...structuredClone(EG556N_CASE), simulation: { runs: 50_000, seed: 5, sampling: "lhs" } };
+    const si: Case = { ...structuredClone(COURSE_CASE), simulation: { runs: 50_000, seed: 5, sampling: "lhs" } };
     const field: Case = structuredClone(si);
     field.units.preset = "us";
     field.inputs.area = { unit: "acre", dist: convertDist(si.inputs.area.dist, "km2", "acre") };
@@ -179,7 +179,7 @@ describe("reproducibility", () => {
   });
 
   it("gives identical results with fractions entered in percent", () => {
-    const base: Case = { ...structuredClone(EG556N_CASE), simulation: { runs: 20_000, seed: 5, sampling: "mc" } };
+    const base: Case = { ...structuredClone(COURSE_CASE), simulation: { runs: 20_000, seed: 5, sampling: "mc" } };
     const percent: Case = structuredClone(base);
     for (const key of ["ntg", "porosity", "sw"] as const) {
       percent.inputs[key] = { unit: "percent", dist: convertDist(base.inputs[key].dist, "fraction", "percent") };
@@ -192,7 +192,7 @@ describe("reproducibility", () => {
 
 describe("failures and warnings", () => {
   it("returns the blocking errors instead of results", () => {
-    const c = structuredClone(EG556N_CASE);
+    const c = structuredClone(COURSE_CASE);
     c.units.output = "Mt";
     const result = runCase(c);
     expect(result.ok).toBe(false);
@@ -203,7 +203,7 @@ describe("failures and warnings", () => {
   });
 
   it("carries the validation warnings into the result", () => {
-    const c = structuredClone(EG556N_CASE);
+    const c = structuredClone(COURSE_CASE);
     c.correlations[0].spearman = 0.3;
     c.simulation.runs = 20_000;
     const result = run(c);
@@ -215,7 +215,7 @@ describe("failures and warnings", () => {
   });
 
   it("reports mass in tonnes when a density is given", () => {
-    const c = structuredClone(EG556N_CASE);
+    const c = structuredClone(COURSE_CASE);
     c.inputs.density = { unit: "kg/m3", dist: { type: "fixed", value: 850 } };
     c.units.output = "Mt";
     c.simulation.runs = 20_000;
@@ -227,7 +227,7 @@ describe("failures and warnings", () => {
 });
 
 describe("full input columns for export", () => {
-  const small: Case = { ...EG556N_CASE, simulation: { runs: 20_000, seed: 3, sampling: "lhs" } };
+  const small: Case = { ...COURSE_CASE, simulation: { runs: 20_000, seed: 3, sampling: "lhs" } };
   const plain = run(small);
   const withColumns = runCase(small, { columns: true });
 
